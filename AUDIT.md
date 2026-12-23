@@ -1,96 +1,70 @@
 # Sir Rattus: Quest for Cheese - Motion Audit and Build Plan
 
 Reference: https://santionispirits.com/ (Active Theory, dev; Plan8, audio). Awwwards SOTD + Developer Award.
-Purpose: understand how the reference works, then build an original, similar experience about Sir Rattus. Do NOT copy its art, text, fonts or code.
+Purpose: Detailed motion and architectural audit of the comic-scroll experience, customized for **Rattus Quest** (Italian Renaissance alchemy woodcut aesthetic).
 
-## 1. What the reference is
-- A full-screen WebGL experience: the body holds almost no HTML, one canvas renders every scene.
-- Told as a scroll-driven ink comic: a hooded saint walks through mist toward a huge red circular door, then reaches the bottles.
-- Built on Active Theory's in-house engine (Hydra); custom shaders, particles, post-processing.
-- Palette: black ink, cream, strong red accent. Display serif with custom ligatures. Content via Sanity CMS.
-- Flow: loader -> age gate -> intro -> scroll story (about 10 acts / 18 named scenes) -> hold-and-pour interaction -> collection.
-- Orientation lock message ("rotate your device") on small screens; mute toggle for audio.
+---
 
-## 2. Motion notes
-- Scroll-scrubbed animation: timeline progress is tied directly to scroll position, frame by frame.
-- Sticky storytelling: the stage stays fixed; scenes change as scroll advances.
-- Smooth (inertial) scroll replaces native scroll.
-- Parallax depth layers: foreground / mid / background move at different speeds.
-- Images are not flat PNGs: characters are meshes with hatching shaders (ink look), lit and masked into comic frames.
-- Mist and ambient particles keep the scene alive between scroll events.
-- Scroll also triggers the music score (Plan8), so audio is part of the choreography.
+## 1. Video and Reference Motion Breakdown
 
-## 3. Pointer notes
-- Custom cursor replaces the OS cursor.
-- Hold-and-move prompts: press and hold, drag to advance (a hand draws forward); hold-and-pour at the end.
-- Cursor drives a fluid/ink-like effect and draggable nodes in the scene.
-- Mobile equivalent: touch-and-hold / drag.
+### Panel-to-Panel Scrollytelling Transitions
+- **Sticky Stage with Vertical Panel Push:** Each panel occupies the full viewport height or a pinned sub-frame. As the user scrolls, the active panel remains pinned while internal animation scrubs. Once the scene's internal choreography completes, the incoming panel slides up from below, overlapping or pushing the preceding frame.
+- **Micro-Detail Vignettes:** Inset picture-in-picture frames float at offset corners (e.g., close-ups of bare feet walking on cross-hatched ground or hands adjusting garments). These inset frames translate with independent parallax velocity (`data-speed="1.2"` vs `data-speed="1.0"`).
+- **Camera Angle Transitions (2D Side-Scroll to 3D Low-Angle Vista):**
+  - Starts as an architectural 2D profile view (protagonist walking horizontally across mist).
+  - Transitions into an extreme low-angle, over-the-shoulder perspective looking up stone steps toward a monolithic portal with an imposing sphere suspended above.
+  - The camera glides forward and downward along a 3D spline as the hero climbs toward the portal.
+- **Focus and Radiating Lines:** In epiphany moments, radial ink hatch marks burst from behind the subject's silhouette, synced to scroll scrub.
 
-## 4. Our concept: Sir Rattus
-Black-and-white woodcut/ink look with a cheese-yellow accent (instead of red). Sir Rattus, a knightly rat with a tiny sword and cape, crosses a sewer, a moonlit rooftop, a cellar and a mousetrap maze to a giant cheese wheel (replaces the red door).
+---
 
-### Proposed acts
-1. Loader: cheese wheel being nibbled to 100%.
-2. Gate: "Are you brave enough?" (Yes / No -> humorous Denied screen).
-3. Sewer: Sir Rattus walks in; mist and drips; parallax pipes.
-4. Rooftop: moon, pigeons, cape in wind; cursor moves a lantern light.
-5. Cellar: hold-to-push a heavy door; cursor reveals shelves by light.
-6. Trap maze: scroll-scrubbed dodges; snap-trap gags.
-7. Cat guardian: hold-and-move to sneak past.
-8. The Great Wheel: giant cheese door opens; hold-to-slice.
-9. Finale: Sir Rattus feasts; credits; replay.
+## 2. Visual & Design System
 
-## 5. Recommended stack
-- Vite + React (or Next.js) + TypeScript.
-- Three.js (optionally react-three-fiber) for the canvas; custom GLSL for ink/hatching, paper grain, mist.
-- GSAP + ScrollTrigger (scrub: true) for scroll timelines; Lenis for smooth scroll, driven from the GSAP ticker.
-- Zustand for global state (phase, scroll progress, audio, act).
-- Howler.js or Web Audio for music/SFX, with a mute toggle.
-- Optional: Sanity or a plain content/site.ts for all copy.
-- Tier plan: Tier 1 = DOM + GSAP + SVG/PNG layers (fast to ship). Tier 2 = Three.js scenes with shaders.
+- **Art Style:** Italian Renaissance master sketches (Leonardo da Vinci / Albrecht Dürer pen-and-ink engraving and crosshatching).
+- **Color Hierarchy:**
+  - **Primary Base:** Deep near-black ink (`#0e0d0b`).
+  - **Secondary:** Aged yellowed parchment / sepia paper (`#f2ebd9`).
+  - **Tertiary Accent:** Golden cheese yellow (`#e5a93c` / `#f4c430`) used selectively for the glowing cheese relic, alchemical runes, and lantern light.
+- **Typography:**
+  - **Display:** Blackletter old-style typeface (e.g., UnifrakturMaguntia or Cloister Black).
+  - **Body / Captions:** Old-style calm Renaissance serif (e.g., EB Garamond or Cormorant Garamond) set in clean rectangular ink-bordered dialogue boxes.
+- **Header:**
+  - Minimal sticky navigation featuring the clean wordmark **"Rattus Quest"**.
+  - Dynamic glass-morphism backdrop blur (`backdrop-filter: blur(12px)`) that fades in smoothly upon passing the initial scroll threshold.
 
-## 6. Implementation recipes
-- Smooth scroll: Lenis; lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0).
-- Scroll-scrub: one master timeline per act, pinned section, scrub: 1 for slight lag.
-- Shared progress: store scroll progress (0-1) and uniform uProgress for shaders.
-- Parallax: layers with data-speed; translateY = scroll * speed; Z offsets in 3D.
-- Ink look: grayscale + hatching by light intensity in the fragment shader, noise paper texture, panel masks via stencil or CSS clip-path.
-- Custom cursor: lerped follower (position += (target - position) * 0.15) via requestAnimationFrame; states: default, hover, hold, drag.
-- Hold interaction: pointerdown starts a 0-1 tween while held, releases back; progress drives animation/shader uniform.
-- Pointer in shader: pass normalized mouse (smoothed) as uMouse; use for light, ripples, ink trails.
-- Audio: start after the gate click (browser autoplay rules); crossfade stems by act.
-- Loader: preload via LoadingManager; show real progress.
+---
 
-## 7. Requirements and polish
-- prefers-reduced-motion: show final states, disable parallax and smooth scroll.
-- Mobile: handle touch, orientation, and lower DPR (cap at 1.5-2); fall back to Tier 1 on weak GPUs.
-- Performance: compress textures (KTX2), Draco meshes, lazy-load acts, dispose geometries.
-- Accessibility: keyboard skip, visible focus, text alternative for story, mute persisted.
+## 3. Pointer & Interaction Model
 
-## 8. Assets to produce
-- Sir Rattus illustration set (walk, jump, sneak, feast) as layered PSD/SVG; export PNG/WebP layers or meshes.
-- Backgrounds per act (3 depth layers each), cheese wheel, traps, cat.
-- Display typeface choice (open license), cursor states, SFX and score.
+- **Lantern / Alchemical Candle Light Cursor:**
+  - The default state of unvisited comic scenes is shrouded in dark ink wash.
+  - The cursor operates as an ambient light source (custom GLSL fragment shader).
+  - Moving the pointer over dark panels illuminates the canvas within a soft radial falloff, unveiling intricate crosshatching and aged parchment grain beneath.
+- **Hold & Drag Interactions:**
+  - Crucial plot gates (e.g., opening cellar vaults, turning alchemical keys) require the user to hold down the pointer to charge a progress ring before the scroll timeline unlocks.
 
-## 9. Suggested repo structure
-```
-src/
-  app/ (layout, page, globals.css tokens)
-  components/ overlay (Loader, Gate, Chrome), acts/, primitives/ (SplitText, Cursor)
-  lib/ scroll.ts (Lenis+GSAP), store.ts (zustand), audio.ts
-  shaders/ ink.frag, mist.frag, cursor.frag
-  content/site.ts
-public/assets/
-```
+---
 
-## 10. Milestones
-1. Scaffold, tokens, loader, gate.
-2. Smooth scroll + pinned act framework + progress store.
-3. Custom cursor + hold interaction.
-4. Acts 3-5 with parallax (Tier 1).
-5. Acts 6-9, audio.
-6. Ink shaders / WebGL upgrade.
-7. Mobile, reduced motion, performance pass, deploy.
+## 4. Technical Architecture & Tech Stack
 
-## 11. Caveat
-The live site renders in WebGL, so exact code and shader values are not visible in the DOM; sections 2-3 combine public breakdowns (Awwwards, WebGPU showcase, whatthefrontend) with observed behaviour. Verify by inspecting in DevTools / Spector.js when building.
+- **Framework:** Vite + React + TypeScript.
+- **Canvas / 3D:** Three.js / React Three Fiber.
+- **Shader Pipeline:**
+  - Crosshatching post-processing shader (tonal density mapped to light intensity).
+  - Paper grain noise texture overlay.
+  - Radial mouse-driven illumination mask uniform (`u_mouse`, `u_light_radius`).
+- **Scroll Engine:**
+  - GSAP ScrollTrigger (with `scrub: 1` for fluid momentum).
+  - Lenis for smooth inertial scrolling bound to GSAP ticker.
+- **State Management:** Zustand for tracking active acts, scroll progress, audio stems, and interaction gates.
+- **Audio:** Howler.js for ambient sewer drips, wind, paper rustling, and dynamic orchestral soundtrack crossfades.
+
+---
+
+## 5. Milestone Implementation Roadmap
+
+1. **Sprint 1: Scaffold & Layout:** Setup Vite + TypeScript + Tailwind, Lenis smooth scroll, and sticky glassmorphic "Rattus Quest" header.
+2. **Sprint 2: Panel Scroll System:** Build the pinned multi-panel container with GSAP ScrollTrigger scrub matching the reference video pacing.
+3. **Sprint 3: Shaders & Lighting:** Implement the paper texture canvas and lantern-cursor shader revealing paper underneath ink shadows.
+4. **Sprint 4: 3D Camera & Spline Path:** Implement the transition from 2D profile walk to 3D low-angle staircase vista toward the Great Vault.
+5. **Sprint 5: Story & Assets Integration:** Embed character art, dialogue boxes, and sound design across all 8 acts.
