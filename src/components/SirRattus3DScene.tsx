@@ -3,27 +3,30 @@ import * as THREE from 'three';
 import { useQuestStore } from '../store';
 
 /*
-  Sir Rattus - procedural 3D rat rendered as a living Da Vinci ink sketch.
-  Smooth lofted anatomy + hatching shader + inverted-hull ink outline.
-  Faces +X, +Y up. Right side (+Z) faces the camera.
+  Sir Rattus v3 - cartoon-animated procedural rat as a living Da Vinci ink sketch.
+  Faces +X, +Y up, right side (+Z) toward camera.
+  Legs use 2-bone IK on a walk-cycle foot path (stance / swing) for real leg motion.
 */
 
-// x, centreY, radiusY, radiusZ  (tail-end of body -> nose tip)
+// x, centreY, radiusY, radiusZ  (rump -> nose tip)
 const STATIONS: number[][] = [
-  [-0.92, 0.50, 0.03, 0.03],
-  [-0.80, 0.51, 0.20, 0.19],
-  [-0.62, 0.52, 0.32, 0.29],
-  [-0.40, 0.52, 0.36, 0.32],
-  [-0.12, 0.52, 0.33, 0.29],
-  [0.16, 0.54, 0.31, 0.27],
-  [0.44, 0.58, 0.29, 0.25],
-  [0.64, 0.64, 0.22, 0.19],
-  [0.82, 0.68, 0.23, 0.20],
-  [1.00, 0.66, 0.17, 0.14],
-  [1.18, 0.62, 0.10, 0.085],
-  [1.33, 0.58, 0.05, 0.045],
-  [1.41, 0.56, 0.022, 0.022],
-  [1.44, 0.56, 0.0, 0.0],
+  [-0.80, 0.50, 0.03, 0.03],
+  [-0.72, 0.52, 0.14, 0.13],
+  [-0.58, 0.55, 0.28, 0.25],
+  [-0.38, 0.57, 0.35, 0.31],
+  [-0.15, 0.55, 0.33, 0.29],
+  [0.10, 0.54, 0.31, 0.27],
+  [0.32, 0.57, 0.28, 0.24],
+  [0.50, 0.62, 0.22, 0.19],
+  [0.64, 0.66, 0.23, 0.20],
+  [0.78, 0.65, 0.22, 0.20],
+  [0.92, 0.62, 0.17, 0.16],
+  [1.06, 0.58, 0.12, 0.11],
+  [1.18, 0.55, 0.095, 0.085],
+  [1.28, 0.53, 0.075, 0.065],
+  [1.35, 0.52, 0.05, 0.045],
+  [1.39, 0.515, 0.022, 0.022],
+  [1.405, 0.515, 0.0, 0.0],
 ];
 
 const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
@@ -35,17 +38,13 @@ function sampleStations(s: number): number[] {
   const t = s - i;
   const out: number[] = [];
   for (let k = 0; k < 4; k++) {
-    const a = STATIONS[Math.max(i - 1, 0)][k];
-    const b = STATIONS[i][k];
-    const c = STATIONS[i + 1][k];
-    const d = STATIONS[Math.min(i + 2, n - 1)][k];
-    out.push(cr(a, b, c, d, t));
+    out.push(cr(STATIONS[Math.max(i - 1, 0)][k], STATIONS[i][k], STATIONS[i + 1][k], STATIONS[Math.min(i + 2, n - 1)][k], t));
   }
   return out;
 }
 
 const PROFILE: number[][] = [];
-for (let i = 0; i <= 240; i++) PROFILE.push(sampleStations((i / 240) * (STATIONS.length - 1)));
+for (let i = 0; i <= 300; i++) PROFILE.push(sampleStations((i / 300) * (STATIONS.length - 1)));
 function profileAtX(x: number): number[] {
   for (let i = 0; i < PROFILE.length - 1; i++) {
     if (PROFILE[i + 1][0] >= x) {
@@ -68,8 +67,7 @@ function finishGeometry(pos: number[], idx: number[]): THREE.BufferGeometry {
   c.divideScalar(p.count);
   let score = 0;
   for (let i = 0; i < p.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(p, i).sub(c);
-    score += v.dot(new THREE.Vector3().fromBufferAttribute(n, i));
+    score += new THREE.Vector3().fromBufferAttribute(p, i).sub(c).dot(new THREE.Vector3().fromBufferAttribute(n, i));
   }
   if (score < 0) {
     const ix = g.getIndex()!;
@@ -96,45 +94,56 @@ function ringIndices(rings: number, seg: number): number[] {
 }
 
 function buildBody(): THREE.BufferGeometry {
-  const rings = 96, seg = 32;
+  const rings = 110, seg = 36;
   const pos: number[] = [];
   for (let r = 0; r <= rings; r++) {
     const [x, cy, ry, rz] = sampleStations((r / rings) * (STATIONS.length - 1));
     for (let j = 0; j < seg; j++) {
       const a = (j / seg) * Math.PI * 2;
-      const belly = Math.sin(a) < 0 ? 0.92 : 1;
+      const belly = Math.sin(a) < 0 ? 0.9 : 1;
       pos.push(x, cy + ry * Math.sin(a) * belly, rz * Math.cos(a));
     }
   }
   return finishGeometry(pos, ringIndices(rings, seg));
 }
 
-function buildTail(): THREE.BufferGeometry {
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.84, 0.50, 0),
-    new THREE.Vector3(-1.05, 0.40, 0.03),
-    new THREE.Vector3(-1.42, 0.27, 0.10),
-    new THREE.Vector3(-1.82, 0.22, -0.06),
-    new THREE.Vector3(-2.18, 0.30, -0.02),
-  ]);
-  const rings = 64, seg = 10;
-  const frames = curve.computeFrenetFrames(rings, false);
-  const pos: number[] = [];
-  for (let r = 0; r <= rings; r++) {
-    const t = r / rings;
-    const p = curve.getPointAt(t);
-    const rad = 0.045 * (1 - t) + 0.007;
-    for (let j = 0; j < seg; j++) {
-      const a = (j / seg) * Math.PI * 2;
-      const n = frames.normals[r], b = frames.binormals[r];
-      pos.push(
-        p.x + (n.x * Math.cos(a) + b.x * Math.sin(a)) * rad,
-        p.y + (n.y * Math.cos(a) + b.y * Math.sin(a)) * rad,
-        p.z + (n.z * Math.cos(a) + b.z * Math.sin(a)) * rad
-      );
+const TAIL_BASE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-0.74, 0.50, 0),
+  new THREE.Vector3(-0.95, 0.42, 0),
+  new THREE.Vector3(-1.30, 0.30, 0),
+  new THREE.Vector3(-1.68, 0.25, 0),
+  new THREE.Vector3(-2.02, 0.32, 0),
+]);
+const TAIL_RINGS = 56, TAIL_SEG = 10;
+const TAIL_PTS: THREE.Vector3[] = [];
+for (let r = 0; r <= TAIL_RINGS; r++) TAIL_PTS.push(TAIL_BASE.getPointAt(r / TAIL_RINGS));
+
+function tailPositions(t: number, amp: number, phase: number, out: number[] | Float32Array) {
+  const centers: THREE.Vector3[] = [];
+  for (let r = 0; r <= TAIL_RINGS; r++) {
+    const u = r / TAIL_RINGS;
+    const p = TAIL_PTS[r].clone();
+    p.z += Math.sin(t * 2.4 - u * 4.5 + phase * 6.28) * 0.13 * u * (0.6 + amp * 0.8);
+    p.y += Math.sin(t * 1.9 - u * 3.5 + 1.0) * 0.04 * u + Math.sin(phase * 12.56 - u * 3) * 0.03 * u * amp;
+    centers.push(p);
+  }
+  let o = 0;
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let r = 0; r <= TAIL_RINGS; r++) {
+    const a = centers[Math.max(r - 1, 0)], b = centers[Math.min(r + 1, TAIL_RINGS)];
+    const T = b.clone().sub(a).normalize();
+    const N = new THREE.Vector3().crossVectors(T, up).normalize();
+    const B = new THREE.Vector3().crossVectors(T, N).normalize();
+    const u = r / TAIL_RINGS;
+    const rad = 0.042 * (1 - u) + 0.006;
+    for (let j = 0; j < TAIL_SEG; j++) {
+      const ang = (j / TAIL_SEG) * Math.PI * 2;
+      const cs = Math.cos(ang) * rad, sn = Math.sin(ang) * rad;
+      out[o++] = centers[r].x + N.x * cs + B.x * sn;
+      out[o++] = centers[r].y + N.y * cs + B.y * sn;
+      out[o++] = centers[r].z + N.z * cs + B.z * sn;
     }
   }
-  return finishGeometry(pos, ringIndices(rings, seg));
 }
 
 function ellipsoid(rx: number, ry: number, rz: number): THREE.BufferGeometry {
@@ -143,8 +152,8 @@ function ellipsoid(rx: number, ry: number, rz: number): THREE.BufferGeometry {
   return g;
 }
 
-function tube(rTop: number, rBot: number, len: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(rTop, rBot, len, 18, 6);
+function limb(rTop: number, rBot: number, len: number): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(rTop, rBot, len, 16, 4);
   g.translate(0, -len / 2, 0);
   return g;
 }
@@ -177,16 +186,16 @@ void main(){
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   float l = dot(n, normalize(uLight)) * 0.5 + 0.5;
-  float shade = clamp(1.0 - l, 0.0, 1.0);
-  shade += pow(1.0 - max(dot(n, normalize(vV)), 0.0), 2.5) * 0.35;
+  float shade = clamp((1.0 - l) * 0.95, 0.0, 1.0);
+  shade += pow(1.0 - max(dot(n, normalize(vV)), 0.0), 2.5) * 0.30;
   vec2 p = gl_FragCoord.xy / uPx;
   p += (vnoise(p * 0.03) - 0.5) * 7.0;
   float ink = 0.0;
-  ink = max(ink, hatch(p, 0.785, 5.0, clamp((shade - 0.30) * 1.8, 0.0, 0.55)));
-  ink = max(ink, hatch(p, -0.785, 5.0, clamp((shade - 0.52) * 1.8, 0.0, 0.55)));
-  ink = max(ink, hatch(p, 0.18, 4.0, clamp((shade - 0.74) * 2.0, 0.0, 0.6)));
+  ink = max(ink, hatch(p, 0.785, 5.5, clamp((shade - 0.40) * 1.7, 0.0, 0.5)));
+  ink = max(ink, hatch(p, -0.785, 5.5, clamp((shade - 0.60) * 1.7, 0.0, 0.5)));
+  ink = max(ink, hatch(p, 0.18, 4.0, clamp((shade - 0.80) * 2.0, 0.0, 0.6)));
   vec3 col = mix(uBase, uInk, ink * 0.88);
-  col *= 0.95 + 0.07 * vnoise(p * 0.6);
+  col *= 0.96 + 0.06 * vnoise(p * 0.6);
   col += vec3(0.05, 0.03, 0.0) * l;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -202,6 +211,13 @@ uniform vec3 uInk;
 void main(){ gl_FragColor = vec4(uInk, 1.0); }`;
 
 const damp = (cur: number, target: number, k: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-k * dt));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+type Leg = {
+  upper: THREE.Group; lower: THREE.Group; foot: THREE.Group;
+  hip: THREE.Vector3; l1: number; l2: number; kneeSign: number;
+  off: number; rest: number;
+};
 
 export const SirRattus3DScene: React.FC = () => {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -238,16 +254,19 @@ export const SirRattus3DScene: React.FC = () => {
           uPx: { value: dpr },
         },
       });
-    const fur = mkHatch([0.96, 0.94, 0.88]);
-    const cloth = mkHatch([0.80, 0.55, 0.20]);
+    const fur = mkHatch([0.97, 0.95, 0.90]);
+    const pink = mkHatch([0.95, 0.76, 0.74]);
+    const cloth = mkHatch([0.82, 0.57, 0.21]);
     const outlineMat = new THREE.ShaderMaterial({
       vertexShader: OUTLINE_VERT,
       fragmentShader: OUTLINE_FRAG,
       side: THREE.BackSide,
-      uniforms: { uThick: { value: 0.013 }, uInk: { value: INK } },
+      uniforms: { uThick: { value: 0.012 }, uInk: { value: INK } },
     });
     const inkBasic = new THREE.MeshBasicMaterial({ color: 0x15100c });
+    const white = new THREE.MeshBasicMaterial({ color: 0xfaf6ea });
     const gold = new THREE.MeshBasicMaterial({ color: 0xd9a826 });
+    const noseMat = new THREE.MeshBasicMaterial({ color: 0xd98a86 });
 
     const root = new THREE.Group();
     const rat = new THREE.Group();
@@ -264,62 +283,95 @@ export const SirRattus3DScene: React.FC = () => {
     };
 
     const bodyMesh = solid(buildBody(), fur, rat);
-    const tailGroup = new THREE.Group();
-    tailGroup.position.set(-0.84, 0.5, 0);
-    const tailGeo = buildTail();
-    tailGeo.translate(0.84, -0.5, 0);
-    solid(tailGeo, fur, tailGroup);
-    rat.add(tailGroup);
 
+    const tailArr: number[] = [];
+    tailPositions(0, 0, 0, tailArr);
+    const tailGeo = finishGeometry(tailArr, ringIndices(TAIL_RINGS, TAIL_SEG));
+    geos.push(tailGeo);
+    const tailMesh = new THREE.Mesh(tailGeo, fur);
+    tailMesh.add(new THREE.Mesh(tailGeo, outlineMat));
+    rat.add(tailMesh);
+
+    const ears: THREE.Mesh[] = [];
+    const eyes: THREE.Mesh[] = [];
     for (const s of [-1, 1]) {
-      const ear = solid(ellipsoid(0.075, 0.115, 0.03), fur, rat);
-      ear.position.set(0.74, 0.90, s * 0.15);
-      ear.rotation.set(s * 0.35, 0, s * -0.25);
-      const eye = solid(ellipsoid(0.026, 0.026, 0.02), inkBasic, rat, false);
-      eye.position.set(1.0, 0.72, s * 0.118);
+      const ear = solid(ellipsoid(0.10, 0.13, 0.024), fur, rat);
+      ear.position.set(0.62, 0.90, s * 0.16);
+      ear.rotation.set(0, -0.45 * s, 0.25);
+      const inner = new THREE.Mesh(ellipsoid(0.07, 0.095, 0.02), pink);
+      geos.push(inner.geometry);
+      inner.position.set(0.005, -0.008, s * 0.012);
+      ear.add(inner);
+      ears.push(ear);
+
+      const eye = solid(ellipsoid(0.03, 0.036, 0.022), inkBasic, rat, false);
+      eye.position.set(0.86, 0.70, s * 0.165);
+      eye.rotation.y = -0.3 * s;
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), white);
+      geos.push(glint.geometry);
+      glint.position.set(0.012, 0.014, s * 0.016);
+      eye.add(glint);
+      eyes.push(eye);
+
+      const pad = solid(ellipsoid(0.10, 0.065, 0.06), fur, rat);
+      pad.position.set(1.05, 0.56, s * 0.08);
+
       const wh: number[] = [];
-      for (let k = 0; k < 3; k++) {
-        const dy = (k - 1) * 0.045;
-        wh.push(1.30, 0.595 + dy * 0.4, s * 0.04, 1.12, 0.62 + dy, s * 0.30);
-      }
+      [-0.10, -0.035, 0.03, 0.095].forEach((dy, k) => {
+        wh.push(1.20, 0.555 + k * 0.012, s * 0.11, 0.98, 0.56 + dy, s * 0.44);
+      });
       const wg = new THREE.BufferGeometry();
       wg.setAttribute('position', new THREE.Float32BufferAttribute(wh, 3));
       geos.push(wg);
       rat.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x15100c })));
-    }
-    const nose = solid(ellipsoid(0.035, 0.03, 0.03), inkBasic, rat, false);
-    nose.position.set(1.43, 0.56, 0);
 
-    const ring = new THREE.TorusGeometry(0.045, 0.009, 10, 24);
+      const tooth = new THREE.Mesh(ellipsoid(0.011, 0.03, 0.011), white);
+      geos.push(tooth.geometry);
+      tooth.position.set(1.37, 0.485, s * 0.012);
+      rat.add(tooth);
+    }
+    const nose = solid(ellipsoid(0.04, 0.034, 0.036), noseMat, rat, true);
+    nose.position.set(1.40, 0.515, 0);
+
+    const ring = new THREE.TorusGeometry(0.04, 0.008, 10, 24);
     geos.push(ring);
     const earring = new THREE.Mesh(ring, gold);
-    earring.position.set(0.74, 0.83, 0.17);
-    earring.rotation.y = Math.PI / 2;
+    earring.position.set(0.62, 0.745, 0.185);
     rat.add(earring);
 
-    type Leg = { g: THREE.Group; base: THREE.Vector3; off: number; amp: number };
     const legs: Leg[] = [];
-    const addLeg = (x: number, y: number, z: number, hind: boolean, off: number) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      if (hind) {
-        solid(tube(0.075, 0.032, 0.36), fur, g);
-        const foot = solid(ellipsoid(0.15, 0.03, 0.05), fur, g);
-        foot.position.set(0.08, -0.34, 0);
-      } else {
-        solid(tube(0.06, 0.032, 0.38), fur, g);
-        const paw = solid(ellipsoid(0.08, 0.028, 0.045), fur, g);
-        paw.position.set(0.04, -0.37, 0);
+    const addLeg = (hx: number, hy: number, hz: number, hind: boolean, off: number) => {
+      const l1 = hind ? 0.22 : 0.20, l2 = hind ? 0.22 : 0.20;
+      const upper = new THREE.Group();
+      upper.position.set(hx, hy, hz);
+      solid(limb(hind ? 0.085 : 0.06, hind ? 0.05 : 0.04, l1), fur, upper);
+      const hipBall = solid(new THREE.SphereGeometry(hind ? 0.085 : 0.06, 14, 10), fur, upper);
+      hipBall.position.set(0, 0, 0);
+      const lower = new THREE.Group();
+      lower.position.set(0, -l1, 0);
+      upper.add(lower);
+      const knee = solid(new THREE.SphereGeometry(hind ? 0.05 : 0.04, 12, 8), fur, lower);
+      knee.position.set(0, 0, 0);
+      solid(limb(hind ? 0.045 : 0.038, 0.028, l2), fur, lower);
+      const foot = new THREE.Group();
+      foot.position.set(0, -l2, 0);
+      lower.add(foot);
+      const fl = hind ? 0.14 : 0.075;
+      const sole = solid(ellipsoid(fl, 0.03, hind ? 0.045 : 0.04), fur, foot);
+      sole.position.set(fl * 0.6, -0.025, 0);
+      for (let k = -1; k <= 1; k++) {
+        const toe = solid(ellipsoid(0.028, 0.02, 0.014), fur, foot, false);
+        toe.position.set(fl * 1.5, -0.03, k * 0.026);
       }
-      rat.add(g);
-      legs.push({ g, base: g.position.clone(), off, amp: hind ? 0.5 : 0.45 });
+      rat.add(upper);
+      legs.push({ upper, lower, foot, hip: upper.position.clone(), l1, l2, kneeSign: hind ? 1 : -1, off, rest: hind ? 0.10 : 0.04 });
     };
-    addLeg(0.50, 0.40, -0.17, false, 0);
-    addLeg(0.50, 0.40, 0.17, false, Math.PI);
-    addLeg(-0.42, 0.38, 0.20, true, Math.PI * 0.5);
-    addLeg(-0.42, 0.38, -0.20, true, Math.PI * 1.5);
+    addLeg(0.30, 0.40, -0.17, false, 0.25);
+    addLeg(0.30, 0.40, 0.17, false, 0.75);
+    addLeg(-0.44, 0.40, -0.21, true, 0.0);
+    addLeg(-0.44, 0.40, 0.21, true, 0.5);
 
-    const NU = 30, NV = 18;
+    const NU = 32, NV = 20;
     const capePos = new Float32Array(NU * NV * 3);
     const capeGeo = new THREE.BufferGeometry();
     capeGeo.setAttribute('position', new THREE.BufferAttribute(capePos, 3));
@@ -331,29 +383,29 @@ export const SirRattus3DScene: React.FC = () => {
       }
     capeGeo.setIndex(ci);
     geos.push(capeGeo);
-    const cape = new THREE.Mesh(capeGeo, cloth);
-    rat.add(cape);
+    rat.add(new THREE.Mesh(capeGeo, cloth));
 
-    const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), gold);
+    const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 10), gold);
     geos.push(clasp.geometry);
-    clasp.position.set(0.66, 0.41, 0);
+    clasp.position.set(0.50, 0.405, 0);
     rat.add(clasp);
 
     const updateCape = (t: number, amp: number, phase: number) => {
       let o = 0;
       for (let vi = 0; vi < NV; vi++) {
         const v = vi / (NV - 1);
-        const x = 0.66 - 1.0 * v;
+        const x = 0.50 - 0.95 * v;
         const [, cy, ry, rz] = profileAtX(x);
-        const k = 1.12 + 0.14 * v * v;
-        const maxPhi = 2.6 - 0.55 * v;
+        const k = 1.10 + 0.30 * v * v;
+        const maxPhi = 2.55 - 0.15 * v;
         for (let ui = 0; ui < NU; ui++) {
           const phi = -maxPhi + (2 * maxPhi * ui) / (NU - 1);
-          const fl = Math.sin(t * 2.2 + v * 4 + phi * 2) * (0.012 + 0.02 * amp) * v;
-          const lag = -0.07 * v * amp * (0.6 + 0.4 * Math.sin(phase * 2));
+          const fold = 1 + 0.04 * v * Math.sin(phi * 5 + t * 0.8);
+          const fl = Math.sin(t * 2.4 + v * 4.5 + phi * 2) * (0.012 + 0.025 * amp) * v;
+          const lag = -0.09 * v * amp * (0.6 + 0.4 * Math.sin(phase * 12.56));
           capePos[o++] = x + lag + fl;
-          capePos[o++] = cy + ry * k * Math.cos(phi) + fl * 0.5;
-          capePos[o++] = rz * k * Math.sin(phi) + fl;
+          capePos[o++] = cy + ry * k * fold * Math.cos(phi) + fl * 0.5 - 0.03 * v * amp;
+          capePos[o++] = rz * k * fold * Math.sin(phi) + fl;
         }
       }
       capeGeo.attributes.position.needsUpdate = true;
@@ -369,15 +421,30 @@ export const SirRattus3DScene: React.FC = () => {
     sx.fillStyle = grd;
     sx.fillRect(0, 0, 128, 128);
     const shadowTex = new THREE.CanvasTexture(sc);
-    const shadowGeo = new THREE.PlaneGeometry(3.4, 1.0);
+    const shadowGeo = new THREE.PlaneGeometry(3.0, 0.9);
     shadowGeo.rotateX(-Math.PI / 2);
     geos.push(shadowGeo);
     const shadow = new THREE.Mesh(shadowGeo, new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-    shadow.position.y = 0.005;
-    rat.add(shadow);
+    shadow.position.set(0.1, 0.004, 0);
+    root.add(shadow);
 
-    rat.scale.setScalar(1.0);
-    root.position.set(0, -0.95, 0);
+    rat.position.x = -0.3;
+    shadow.position.x = -0.2;
+    root.scale.setScalar(1.25);
+    root.position.set(0, -1.0, 0);
+
+    const solveLeg = (L: Leg, tx: number, ty: number, footRot: number) => {
+      const dx = tx - L.hip.x, dy = ty - L.hip.y;
+      const d = clamp(Math.hypot(dx, dy), Math.abs(L.l1 - L.l2) + 0.01, L.l1 + L.l2 - 0.005);
+      const base = Math.atan2(dy, dx);
+      const a = Math.acos(clamp((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1));
+      const th1 = base + L.kneeSign * a;
+      const kx = L.l1 * Math.cos(th1), ky = L.l1 * Math.sin(th1);
+      const th2 = Math.atan2(dy - ky, dx - kx);
+      L.upper.rotation.z = th1 + Math.PI / 2;
+      L.lower.rotation.z = th2 - th1;
+      L.foot.rotation.z = footRot - (th2 + Math.PI / 2);
+    };
 
     const onResize = () => {
       camera.aspect = W() / H();
@@ -393,6 +460,7 @@ export const SirRattus3DScene: React.FC = () => {
     let amp = 0;
     let prevProgress = useQuestStore.getState().scrollProgress;
     let yaw = -0.5, px = 0, py = 0, lx = 0.5, ly = 0.9;
+    const STANCE = 0.6;
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000) || 0.016;
@@ -400,12 +468,12 @@ export const SirRattus3DScene: React.FC = () => {
       const t = now / 1000;
       const st = useQuestStore.getState();
       const prog = st.scrollProgress;
-      const dp = prog - prevProgress;
+      const dp = Math.abs(prog - prevProgress);
       prevProgress = prog;
 
-      phase += dp * 260;
-      const speed = Math.abs(dp) / dt;
-      amp = damp(amp, Math.min(1, speed * 10), 6, dt);
+      phase += dp * 12;
+      const speed = dp / dt;
+      amp = damp(amp, Math.min(1, speed * 7), 7, dt);
 
       const nx = (st.mousePos.x / W()) * 2 - 1;
       const ny = -(st.mousePos.y / H()) * 2 + 1;
@@ -415,26 +483,54 @@ export const SirRattus3DScene: React.FC = () => {
       ly = damp(ly, 0.5 + ny * 1.2, 5, dt);
       lightVec.set(lx, ly, 1);
 
-      yaw = damp(yaw, -0.5 + px * 0.3 + Math.sin(prog * Math.PI * 2) * 0.15, 3, dt);
+      yaw = damp(yaw, -0.5 + px * 0.3 + Math.sin(prog * Math.PI * 2) * 0.12, 3, dt);
       root.rotation.y = yaw;
-      root.position.x = (prog - 0.5) * 1.2;
+      root.position.x = 0.45 + (prog - 0.5) * 0.8;
 
-      const bob = Math.abs(Math.sin(phase)) * 0.025 * amp;
-      const breath = Math.sin(t * 1.7) * 0.008;
+      const cyc = phase % 1;
+      const w = Math.PI * 2;
+      const bob = (0.5 + 0.5 * Math.cos(cyc * w * 2)) * 0.03 * amp;
+      const breath = Math.sin(t * 1.7) * 0.01 * (1 - amp * 0.5);
       rat.position.y = bob;
-      rat.rotation.z = Math.sin(phase * 2) * 0.02 * amp + py * 0.04;
-      rat.rotation.x = Math.sin(phase) * 0.015 * amp;
-      bodyMesh.scale.set(1, 1 + breath, 1 + breath);
+      rat.rotation.x = Math.sin(cyc * w) * 0.04 * amp;
+      rat.rotation.y = Math.sin(cyc * w) * 0.06 * amp;
+      rat.rotation.z = Math.cos(cyc * w * 2) * 0.025 * amp + py * 0.03 - 0.01 * amp;
+      const squash = Math.cos(cyc * w * 2) * 0.03 * amp;
+      bodyMesh.scale.set(1 - squash * 0.5, 1 + breath + squash, 1 + breath + squash);
 
+      const stride = 0.34 * amp;
       for (const L of legs) {
-        const a = phase + L.off;
-        L.g.rotation.z = Math.sin(a) * L.amp * amp;
-        L.g.position.y = L.base.y + Math.max(0, Math.cos(a)) * 0.035 * amp;
+        const c = (cyc + L.off) % 1;
+        let fx: number, lift: number, rot: number;
+        if (c < STANCE) {
+          const s = c / STANCE;
+          fx = stride * (0.5 - s);
+          lift = 0;
+          rot = 0;
+        } else {
+          const s = (c - STANCE) / (1 - STANCE);
+          const e = s * s * (3 - 2 * s);
+          fx = stride * (-0.5 + e);
+          lift = Math.sin(Math.PI * s) * 0.10 * amp;
+          rot = -0.5 * Math.sin(Math.PI * s) * amp + 0.25 * Math.sin(Math.PI * Math.min(1, s * 2)) * amp;
+        }
+        solveLeg(L, L.hip.x + L.rest + fx, 0.045 - rat.position.y + lift, rot);
       }
-      tailGroup.rotation.y = Math.sin(t * 1.3) * 0.12 + Math.sin(phase) * 0.18 * amp;
-      tailGroup.rotation.z = Math.sin(t * 0.9) * 0.04;
 
-      updateCape(t, amp, phase);
+      tailPositions(t, amp, cyc, tailGeo.attributes.position.array as Float32Array);
+      tailGeo.attributes.position.needsUpdate = true;
+      tailGeo.computeVertexNormals();
+
+      const twitch = Math.pow(Math.max(0, Math.sin(t * 0.7)), 20);
+      ears.forEach((e, i) => {
+        e.rotation.z = 0.25 + Math.sin(t * 9 + i) * 0.1 * twitch + Math.sin(cyc * w * 2) * 0.05 * amp;
+      });
+      const blink = (t % 3.8) < 0.12 ? 0.1 : 1;
+      eyes.forEach((e) => e.scale.y = damp(e.scale.y, blink, 40, dt));
+      const sniff = 1 + Math.sin(t * 13) * 0.08 * (1 - amp);
+      nose.scale.set(sniff, sniff, sniff);
+
+      updateCape(t, amp, cyc);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
     };
@@ -444,7 +540,7 @@ export const SirRattus3DScene: React.FC = () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       geos.forEach((g) => g.dispose());
-      [fur, cloth, outlineMat, inkBasic, gold].forEach((m) => m.dispose());
+      [fur, pink, cloth, outlineMat, inkBasic, white, gold, noseMat].forEach((m) => m.dispose());
       shadowTex.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
