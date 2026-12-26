@@ -7,6 +7,7 @@ import { LanternCanvas } from './components/LanternCanvas';
 import { SirRattus3DScene } from './components/SirRattus3DScene';
 import { FloatingFrameVignette } from './components/FloatingFrameVignette';
 import { RatCompare } from './components/RatCompare';
+import { ScrollRat } from './components/ScrollRat';
 import { useQuestStore } from './store';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -92,7 +93,9 @@ export const App: React.FC = () => {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
-  return hash === '#compare' ? <RatCompare /> : <QuestApp />;
+  if (hash === '#compare') return <RatCompare />;
+  if (hash === '#scrollrat') return <ScrollRat />;
+  return <QuestApp />;
 };
 
 export default App;
