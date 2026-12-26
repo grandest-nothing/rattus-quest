@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from '@studio-freight/lenis';
@@ -6,11 +6,12 @@ import { Header } from './components/Header';
 import { LanternCanvas } from './components/LanternCanvas';
 import { SirRattus3DScene } from './components/SirRattus3DScene';
 import { FloatingFrameVignette } from './components/FloatingFrameVignette';
+import { RatCompare } from './components/RatCompare';
 import { useQuestStore } from './store';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export const App: React.FC = () => {
+const QuestApp: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const setScrollProgress = useQuestStore((s) => s.setScrollProgress);
 
@@ -82,6 +83,16 @@ export const App: React.FC = () => {
       <div className="h-[200vh] pointer-events-none" />
     </div>
   );
+};
+
+export const App: React.FC = () => {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  return hash === '#compare' ? <RatCompare /> : <QuestApp />;
 };
 
 export default App;
