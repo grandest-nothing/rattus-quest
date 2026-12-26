@@ -12,198 +12,279 @@ export const SirRattus3DScene: React.FC = () => {
     if (!container) return;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 0.5, 6.5);
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.2, 5.8);
 
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
-    // Custom Woodcut Cross-Hatching Shader Material (Santioni Style)
-    const hatchingVertexShader = `
-      varying vec3 vNormal;
-      varying vec3 vWorldPosition;
-      void main() {
-        vNormal = normalize(normalMatrix * normal);
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        vWorldPosition = worldPos.xyz;
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d')!;
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+
+    const drawHatch = (
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      angleDeg: number,
+      spacing: number,
+      alpha: number = 0.4
+    ) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.strokeStyle = `rgba(14, 13, 11, ${alpha})`;
+      ctx.lineWidth = 1.2;
+      const rad = (angleDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const diagonal = Math.sqrt(w * w + h * h) * 1.5;
+      for (let i = -diagonal; i < diagonal; i += spacing) {
+        ctx.beginPath();
+        ctx.moveTo(x + w / 2 + i * cos - diagonal * sin, y + h / 2 + i * sin + diagonal * cos);
+        ctx.lineTo(x + w / 2 + i * cos + diagonal * sin, y + h / 2 + i * sin - diagonal * cos);
+        ctx.stroke();
       }
-    `;
-
-    const hatchingFragmentShader = `
-      uniform vec3 uLightPos;
-      uniform vec3 uBaseColor;
-      uniform vec3 uHatchColor;
-      uniform vec3 uPaperColor;
-      uniform float uHatchTile;
-      varying vec3 vNormal;
-      varying vec3 vWorldPosition;
-
-      void main() {
-        vec3 lightDir = normalize(uLightPos - vWorldPosition);
-        float NdotL = dot(vNormal, lightDir);
-        float diffuse = clamp(NdotL * 0.5 + 0.5, 0.0, 1.0);
-
-        // Screen-space crosshatching lines simulation
-        vec2 screenUV = gl_FragCoord.xy * 0.12 * uHatchTile;
-        float line1 = step(0.5, fract(screenUV.x + screenUV.y));
-        float line2 = step(0.5, fract(screenUV.x - screenUV.y));
-
-        vec3 color = mix(uPaperColor, uBaseColor, 0.8);
-
-        // Midtone cross-hatching (first diagonal pass)
-        if (diffuse < 0.65) {
-          color = mix(color, uHatchColor, line1 * 0.5);
-        }
-        // Deep shadow cross-hatching (dense criss-cross)
-        if (diffuse < 0.35) {
-          color = mix(color, uHatchColor, max(line1, line2) * 0.75);
-        }
-        // Darkest rim ink
-        if (diffuse < 0.15) {
-          color = uHatchColor;
-        }
-
-        gl_FragColor = vec4(color, 1.0);
-      }
-    `;
-
-    const lightPosUniform = { value: new THREE.Vector3(2, 4, 3) };
-
-    const createHatchMaterial = (baseHex: number) => {
-      return new THREE.ShaderMaterial({
-        vertexShader: hatchingVertexShader,
-        fragmentShader: hatchingFragmentShader,
-        uniforms: {
-          uLightPos: lightPosUniform,
-          uBaseColor: { value: new THREE.Color(baseHex) },
-          uHatchColor: { value: new THREE.Color(0x23201a) }, // Dark ink
-          uPaperColor: { value: new THREE.Color(0xf3f1e9) }, // Santioni paper
-          uHatchTile: { value: 1.0 },
-        },
-      });
+      ctx.restore();
     };
 
-    const furMat = createHatchMaterial(0xf3f1e9); // White rat fur with paper tone
-    const capeMat = createHatchMaterial(0xb0976a); // Weathered ochre cape
-    const goldMat = new THREE.MeshBasicMaterial({ color: 0xf4c430 }); // Golden Earring
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0e0d0b }); // Black ink eye
-    const stoneMat = createHatchMaterial(0xcbbba0); // Cellar flagstones
+    const renderRatSketch = (walkCycle: number, headSniff: number, capeFlutter: number) => {
+      ctx.clearRect(0, 0, 1024, 1024);
 
-    // ==========================================
-    // Build Procedural 3D Sir Rattus Character
-    // ==========================================
-    const rattus = new THREE.Group();
+      ctx.save();
+      ctx.translate(512, 512);
 
-    // 1. Upright Torso (Egg-like rodent body matching sketch reference)
-    const bodyGeo = new THREE.SphereGeometry(0.55, 24, 24);
-    bodyGeo.scale(0.85, 1.35, 0.85);
-    const bodyMesh = new THREE.Mesh(bodyGeo, furMat);
-    bodyMesh.position.y = 0.2;
-    rattus.add(bodyMesh);
+      // Long curved rodent tail
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(-60, 240);
+      ctx.bezierCurveTo(-180, 280, -280, 360, -320, 420);
+      ctx.bezierCurveTo(-340, 450, -310, 470, -270, 440);
+      ctx.bezierCurveTo(-220, 400, -120, 300, -50, 250);
+      ctx.stroke();
 
-    // 2. Weathered Ochre Cloak / Cape draped over shoulders
-    const capeGeo = new THREE.ConeGeometry(0.75, 1.4, 16, 1, true, 0, Math.PI * 1.4);
-    const capeMesh = new THREE.Mesh(capeGeo, capeMat);
-    capeMesh.position.set(0, 0.25, -0.1);
-    capeMesh.rotation.y = Math.PI * 0.8;
-    rattus.add(capeMesh);
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 22; i++) {
+        const t = i / 22;
+        const tx = -60 - t * 240;
+        const ty = 240 + t * 180;
+        ctx.beginPath();
+        ctx.moveTo(tx - 6, ty - 6);
+        ctx.lineTo(tx + 6, ty + 6);
+        ctx.stroke();
+      }
 
-    // 3. Head & Snout (Pointed Renaissance rodent profile)
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.95, 0.2);
+      // Weathered ochre cape fluttering behind back
+      ctx.fillStyle = '#b0976a';
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-20, -120);
+      ctx.bezierCurveTo(-90 + capeFlutter, -20, -140 + capeFlutter * 1.5, 90, -160 + capeFlutter * 2, 210);
+      ctx.quadraticCurveTo(-110 + capeFlutter, 200, -50, 170);
+      ctx.quadraticCurveTo(-20, 40, -10, -80);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    const skullGeo = new THREE.SphereGeometry(0.35, 20, 20);
-    skullGeo.scale(0.8, 0.9, 1.2);
-    const skullMesh = new THREE.Mesh(skullGeo, furMat);
-    headGroup.add(skullMesh);
+      drawHatch(320 + capeFlutter, 380, 140, 280, 45, 8, 0.45);
 
-    const snoutGeo = new THREE.ConeGeometry(0.18, 0.45, 16);
-    snoutGeo.rotateX(Math.PI / 2);
-    const snoutMesh = new THREE.Mesh(snoutGeo, furMat);
-    snoutMesh.position.set(0, -0.05, 0.4);
-    headGroup.add(snoutMesh);
+      ctx.fillStyle = '#f4c430';
+      ctx.beginPath();
+      ctx.arc(-15, -115, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    // Nose Tip
-    const noseGeo = new THREE.SphereGeometry(0.05, 12, 12);
-    const noseMesh = new THREE.Mesh(noseGeo, eyeMat);
-    noseMesh.position.set(0, -0.02, 0.62);
-    headGroup.add(noseMesh);
+      // Hind legs & clawed feet
+      const legLOffset = Math.sin(walkCycle) * 35;
+      const legROffset = -Math.sin(walkCycle) * 35;
 
-    // Expressive Ink Eyes
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), eyeMat);
-    eyeL.position.set(0.18, 0.08, 0.22);
-    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), eyeMat);
-    eyeR.position.set(-0.18, 0.08, 0.22);
-    headGroup.add(eyeL, eyeR);
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.fillStyle = '#f3f1e9';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-40, 160);
+      ctx.quadraticCurveTo(-90, 220, -70 + legLOffset, 320);
+      ctx.lineTo(-20 + legLOffset, 325);
+      ctx.quadraticCurveTo(-30, 240, -10, 180);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    // Rounded Rodent Ears
-    const earGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.03, 16);
-    earGeo.rotateX(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(-70 + legLOffset, 320);
+      ctx.lineTo(-95 + legLOffset, 335);
+      ctx.moveTo(-60 + legLOffset, 323);
+      ctx.lineTo(-85 + legLOffset, 340);
+      ctx.moveTo(-50 + legLOffset, 324);
+      ctx.lineTo(-72 + legLOffset, 341);
+      ctx.stroke();
 
-    const earR = new THREE.Mesh(earGeo, furMat);
-    earR.position.set(-0.24, 0.25, -0.05);
-    earR.rotation.y = -0.3;
+      // Slender upright torso
+      ctx.fillStyle = '#f3f1e9';
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.lineWidth = 3.8;
+      ctx.beginPath();
+      ctx.moveTo(-20, -130);
+      ctx.bezierCurveTo(-65, -40, -75, 80, -55, 180);
+      ctx.bezierCurveTo(-45, 230, -20, 250, 20, 245);
+      ctx.bezierCurveTo(75, 230, 95, 120, 65, 20);
+      ctx.bezierCurveTo(45, -50, 20, -110, -20, -130);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    const earL = new THREE.Mesh(earGeo, furMat);
-    earL.position.set(0.24, 0.25, -0.05);
-    earL.rotation.y = 0.3;
+      drawHatch(420, 420, 120, 320, 60, 9, 0.4);
+      drawHatch(440, 520, 100, 200, -30, 10, 0.35);
 
-    // The Golden Hoop Earring in Left Ear
-    const earringGeo = new THREE.TorusGeometry(0.08, 0.018, 12, 24);
-    const earringMesh = new THREE.Mesh(earringGeo, goldMat);
-    earringMesh.position.set(0.35, 0.22, -0.05);
-    earringMesh.rotation.y = Math.PI / 2;
-    headGroup.add(earR, earL, earringMesh);
+      ctx.fillStyle = '#f3f1e9';
+      ctx.beginPath();
+      ctx.moveTo(10, 180);
+      ctx.quadraticCurveTo(40, 220, 50 + legROffset, 318);
+      ctx.lineTo(95 + legROffset, 322);
+      ctx.quadraticCurveTo(60, 240, 45, 175);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    rattus.add(headGroup);
+      ctx.beginPath();
+      ctx.moveTo(50 + legROffset, 318);
+      ctx.lineTo(25 + legROffset, 332);
+      ctx.moveTo(62 + legROffset, 320);
+      ctx.lineTo(40 + legROffset, 336);
+      ctx.moveTo(74 + legROffset, 321);
+      ctx.lineTo(55 + legROffset, 338);
+      ctx.stroke();
 
-    // 4. Arms & Paws tucked against chest
-    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.35, 12), furMat);
-    armL.position.set(0.32, 0.45, 0.32);
-    armL.rotation.set(0.8, 0, -0.4);
+      // Forepaws tucked against chest
+      ctx.beginPath();
+      ctx.moveTo(25, -20);
+      ctx.quadraticCurveTo(55, -10, 65, 15);
+      ctx.quadraticCurveTo(50, 25, 30, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.04, 0.35, 12), furMat);
-    armR.position.set(-0.32, 0.45, 0.32);
-    armR.rotation.set(0.8, 0, 0.4);
-    rattus.add(armL, armR);
+      ctx.beginPath();
+      ctx.moveTo(65, 15);
+      ctx.lineTo(78, 12);
+      ctx.moveTo(64, 18);
+      ctx.lineTo(76, 20);
+      ctx.moveTo(62, 22);
+      ctx.lineTo(72, 26);
+      ctx.stroke();
 
-    // 5. Legs & Walking Paws
-    const legLGroup = new THREE.Group();
-    legLGroup.position.set(0.24, -0.35, 0);
-    const footL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.38), furMat);
-    footL.position.set(0, -0.28, 0.1);
-    legLGroup.add(footL);
+      // Head pointing upward
+      ctx.save();
+      ctx.translate(-5, -145);
+      ctx.rotate(headSniff * 0.15);
 
-    const legRGroup = new THREE.Group();
-    legRGroup.position.set(-0.24, -0.35, 0);
-    const footR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.38), furMat);
-    footR.position.set(0, -0.28, 0.1);
-    legRGroup.add(footR);
+      ctx.fillStyle = '#f3f1e9';
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-25, 20);
+      ctx.bezierCurveTo(-20, -35, -5, -80, 25, -115);
+      ctx.quadraticCurveTo(35, -125, 45, -110);
+      ctx.bezierCurveTo(42, -75, 38, -25, 15, 25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-    rattus.add(legLGroup, legRGroup);
+      drawHatch(480, 360, 70, 110, 50, 7, 0.4);
 
-    // 6. Sinuous Rodent Tail
-    const tailPoints = [];
-    for (let i = 0; i < 8; i++) {
-      tailPoints.push(new THREE.Vector3(0, -0.4 - i * 0.12, -0.3 - i * 0.22));
-    }
-    const tailCurve = new THREE.CatmullRomCurve3(tailPoints);
-    const tailGeo = new THREE.TubeGeometry(tailCurve, 20, 0.04, 8, false);
-    const tailMesh = new THREE.Mesh(tailGeo, furMat);
-    rattus.add(tailMesh);
+      ctx.fillStyle = '#0e0d0b';
+      ctx.beginPath();
+      ctx.arc(38, -118, 5.5, 0, Math.PI * 2);
+      ctx.fill();
 
-    scene.add(rattus);
+      ctx.fillStyle = '#0e0d0b';
+      ctx.beginPath();
+      ctx.ellipse(12, -65, 8.5, 5, Math.PI / 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(10, -67, 2, 0, Math.PI * 2);
+      ctx.fill();
 
-    // Subterranean Cellar Floor
-    const floorGeo = new THREE.PlaneGeometry(14, 14);
-    floorGeo.rotateX(-Math.PI / 2);
-    const floorMesh = new THREE.Mesh(floorGeo, stoneMat);
-    floorMesh.position.y = -0.75;
-    scene.add(floorMesh);
+      ctx.strokeStyle = '#0e0d0b';
+      ctx.lineWidth = 1.2;
+      const whiskerAngles = [-15, -5, 8, 22, 35];
+      whiskerAngles.forEach((ang) => {
+        ctx.beginPath();
+        ctx.moveTo(35, -110);
+        const rad = (ang * Math.PI) / 180;
+        ctx.lineTo(35 + Math.cos(rad) * 65, -110 + Math.sin(rad) * 65);
+        ctx.stroke();
+      });
+
+      // Ears
+      ctx.fillStyle = '#f3f1e9';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.ellipse(-18, -45, 22, 16, Math.PI / 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(-8, -25, 26, 18, Math.PI / 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      drawHatch(480, 440, 40, 40, 45, 5, 0.35);
+
+      // Golden hoop earring
+      ctx.strokeStyle = '#f4c430';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(-22, -35, 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-24, -38, 7, -Math.PI / 2, 0);
+      ctx.stroke();
+
+      ctx.restore();
+
+      ctx.restore();
+
+      texture.needsUpdate = true;
+    };
+
+    renderRatSketch(0, 0, 0);
+
+    const geometry = new THREE.PlaneGeometry(3.2, 3.2);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const ratPlane = new THREE.Mesh(geometry, material);
+    ratPlane.position.set(0, -0.15, 0);
+    scene.add(ratPlane);
+
+    const shadowGeo = new THREE.PlaneGeometry(2.4, 0.6);
+    shadowGeo.rotateX(-Math.PI / 2);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      color: 0x0e0d0b,
+      transparent: true,
+      opacity: 0.25,
+    });
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.position.set(-0.2, -1.25, 0);
+    scene.add(shadow);
 
     const handleResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -219,26 +300,22 @@ export const SirRattus3DScene: React.FC = () => {
     const animate = () => {
       const time = clock.getElapsedTime();
 
-      // Mouse lantern light tracking
       const normX = (mousePos.x / window.innerWidth) * 2 - 1;
       const normY = -(mousePos.y / window.innerHeight) * 2 + 1;
-      lightPosUniform.value.set(normX * 4, normY * 4 + 2, 4);
 
-      // Walk cycle driven by scroll scrub
-      const walkCycle = Math.sin(scrollProgress * Math.PI * 30 + time * 0.8);
-      legLGroup.rotation.x = walkCycle * 0.6;
-      legRGroup.rotation.x = -walkCycle * 0.6;
+      const walkCycle = scrollProgress * Math.PI * 24 + time * 1.2;
+      const headSniff = Math.sin(time * 2.2) * 0.4 + normY * 0.4;
+      const capeFlutter = Math.sin(time * 3 + scrollProgress * 15) * 14;
 
-      // Vertical spine bobbing and cape sway
-      rattus.position.y = -0.1 + Math.abs(walkCycle) * 0.08;
-      capeMesh.rotation.z = Math.sin(time * 2 + scrollProgress * 20) * 0.15;
+      renderRatSketch(walkCycle, headSniff, capeFlutter);
 
-      // Sniffing / Head alert tilt
-      headGroup.rotation.y = Math.sin(time * 1.5) * 0.15 + normX * 0.3;
-      headGroup.rotation.x = Math.sin(time * 3) * 0.05 + Math.min(scrollProgress * 1.5, 0.4);
+      ratPlane.position.x = Math.sin(scrollProgress * Math.PI * 3) * 0.35 + normX * 0.15;
+      ratPlane.position.y = -0.15 + Math.abs(Math.sin(walkCycle)) * 0.05 + normY * 0.1;
+      ratPlane.rotation.y = (normX * 0.25) + (scrollProgress * 0.3);
+      ratPlane.rotation.z = Math.sin(walkCycle) * 0.02;
 
-      // Subtle rotation as user scrolls through scene 1
-      rattus.rotation.y = 0.25 + scrollProgress * Math.PI * 0.4;
+      shadow.position.x = ratPlane.position.x - 0.2;
+      shadow.scale.setScalar(1 + Math.sin(walkCycle) * 0.08);
 
       renderer.render(scene, camera);
       animId = requestAnimationFrame(animate);
@@ -250,6 +327,9 @@ export const SirRattus3DScene: React.FC = () => {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
       container.removeChild(renderer.domElement);
+      geometry.dispose();
+      material.dispose();
+      texture.dispose();
       renderer.dispose();
     };
   }, [scrollProgress, mousePos]);
