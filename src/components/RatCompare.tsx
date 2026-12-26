@@ -6,7 +6,7 @@ import type { ArtNode } from '../assets/ratArt';
 const S = 0.01;
 const RAD = Math.PI / 180;
 type Ctl = { amp: number; phase: number; mx: number; my: number };
-type Kind = 'svg' | 'layers' | 'relief';
+type Kind = 'svg' | 'layers' | 'relief' | 'pencil';
 type Pose = {
   rot: Record<string, number>;
   scl: Record<string, [number, number]>;
@@ -16,6 +16,27 @@ type Pose = {
   rootSx: number;
   rootSy: number;
 };
+
+const FLAT: Record<string, string> = { 'url(#fur)': '#f7edd4', 'url(#furD)': '#e2d0a8', 'url(#cape)': '#d6a54c', 'url(#lin)': '#7b3328' };
+
+function pencilParts(art: string) {
+  const flat = art
+    .replace(/url\(#(fur|furD|cape|lin)\)/g, (m) => FLAT[m])
+    .replace(/<path[^>]*fill="url\(#hatch\)"[^>]*\/>/g, '')
+    .replace(/stroke="#3b2819" stroke-width="10"/g, 'stroke="@T" stroke-width="10"');
+  const fills = flat
+    .replace(/stroke="#3b2819"/g, 'stroke="none"')
+    .replace(/stroke="@T"/g, 'stroke="#3b2819"')
+    .replace(/fill="(#3b2819|#fff|#fffdf4|#fff3b0)"/g, 'fill="none"');
+  const lines = flat
+    .replace(/stroke="@T" stroke-width="10"/g, 'stroke="none" stroke-width="10"')
+    .replace(/fill="(?!none"|#3b2819"|#fff"|#fffdf4"|#fff3b0")[^"]*"/g, 'fill="none"')
+    .replace(/stroke="#ecc9bd"/g, 'stroke="none"')
+    .replace(/stroke="#d9a826"/g, 'stroke="none"')
+    .replace(/stroke-width="3"/g, 'stroke-width="4.5"');
+  const thin = lines.replace(/stroke-width="4.5"/g, 'stroke-width="1.4"');
+  return { fills, lines, thin };
+}
 
 const kidsOf = (id: string | null) => NODES.filter((n) => n.parent === id);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -161,8 +182,8 @@ function buildRig(relief: boolean) {
   return { group, objs, base, disposables };
 }
 
-const BOIL =
-  '<filter id="boil" filterUnits="userSpaceOnUse" x="-40" y="40" width="500" height="580"><feTurbulence id="boilT" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>';
+const boilFilter = (id: string, scale: number, freq: number) =>
+  `<filter id="${id}" filterUnits="userSpaceOnUse" x="-40" y="40" width="500" height="580"><feTurbulence id="${id}T" type="fractalNoise" baseFrequency="${freq}" numOctaves="2" seed="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 
 const RatStage: React.FC<{ kind: Kind; ctl: React.MutableRefObject<Ctl> }> = ({ kind, ctl }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -172,19 +193,23 @@ const RatStage: React.FC<{ kind: Kind; ctl: React.MutableRefObject<Ctl> }> = ({ 
     if (!el) return;
     let raf = 0;
 
-    if (kind === 'svg') {
+    if (kind === 'svg' || kind === 'pencil') {
+      const pencil = kind === 'pencil';
+      const fid = pencil ? 'boilP' : 'boilA';
       const nest = (n: ArtNode): string => {
         const ks = kidsOf(n.id);
         const before = ks.filter((k) => k.z < n.z).map(nest).join('');
         const after = ks.filter((k) => k.z >= n.z).map(nest).join('');
-        return `<g data-n="${n.id}">${before}${n.art}${after}</g>`;
+        if (!pencil) return `<g data-n="${n.id}">${before}${n.art}${after}</g>`;
+        const pp = pencilParts(n.art);
+        return `<g data-n="${n.id}">${before}<g transform="translate(5 4)">${pp.fills}</g>${pp.lines}<g opacity="0.55" transform="translate(-1.8 -1.4)">${pp.thin}</g>${after}</g>`;
       };
       el.innerHTML =
-        `<svg viewBox="-10 60 440 540" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%;overflow:visible">${DEFS}${BOIL}` +
+        `<svg viewBox="-10 60 440 540" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%;overflow:visible">${DEFS}${pencil ? boilFilter('boilP', 4.8, 0.022) : boilFilter('boilA', 3.2, 0.035)}` +
         `<ellipse data-n="shadow" cx="215" cy="574" rx="150" ry="11" fill="rgba(0,0,0,.45)"/>` +
-        `<g data-n="root" filter="url(#boil)">${kidsOf(null).map(nest).join('')}</g></svg>`;
+        `<g data-n="root" filter="url(#${fid})">${kidsOf(null).map(nest).join('')}</g></svg>`;
       const q = (id: string) => el.querySelector(`[data-n="${id}"]`) as SVGGElement;
-      const turb = el.querySelector('#boilT') as SVGElement;
+      const turb = el.querySelector(`#${fid}T`) as SVGElement;
       let lastSeed = -1;
       const tick = (now: number) => {
         const c = ctl.current;
@@ -201,7 +226,7 @@ const RatStage: React.FC<{ kind: Kind; ctl: React.MutableRefObject<Ctl> }> = ({ 
           `translate(${c.mx * 8} ${p.rootY}) translate(190 572) rotate(${p.rootRot}) scale(${p.rootSx} ${p.rootSy}) translate(-190 -572)`
         );
         q('shadow').setAttribute('rx', String(150 - p.rootY * 2));
-        const seed = Math.floor(now / 110) % 8;
+        const seed = Math.floor(now / (pencil ? 125 : 110)) % 8;
         if (seed !== lastSeed) {
           lastSeed = seed;
           turb.setAttribute('seed', String(seed + 1));
@@ -307,6 +332,7 @@ const CARDS: { kind: Kind; title: string; text: string }[] = [
   { kind: 'svg', title: 'A. Flat cut-out', text: 'Pure 2D vector puppet with hand-drawn line boil, squash and stretch, floppy ears and a whipping tail.' },
   { kind: 'layers', title: 'B. Paper theatre', text: 'The same parts as separate cards at different depths. Real parallax when you move the pointer.' },
   { kind: 'relief', title: 'C. Puffy relief', text: 'Each card is inflated into a soft volume and lit by a lantern that follows your pointer.' },
+  { kind: 'pencil', title: 'D. Grease pencil', text: 'Loose double-stroke ink lines over flat colour that sits slightly off the lines, with a wobbling, redrawn feel.' },
 ];
 
 export const RatCompare: React.FC = () => {
@@ -343,7 +369,7 @@ export const RatCompare: React.FC = () => {
   return (
     <div style={{ minHeight: '100vh', background: '#0e0d0b', color: '#efe6d2', padding: '24px', fontFamily: 'serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
-        <h1 style={{ fontSize: 28, margin: 0 }}>Sir Rattus: three 2.5D styles</h1>
+        <h1 style={{ fontSize: 28, margin: 0 }}>Sir Rattus: four styles</h1>
         <a href="#" style={{ color: '#d9a826' }}>Back to the quest</a>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
