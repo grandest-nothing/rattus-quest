@@ -122,11 +122,12 @@ function buildRig(relief: boolean) {
   const objs: Record<string, THREE.Group> = {};
   const base: Record<string, THREE.Vector3> = {};
   const disposables: { dispose(): void }[] = [];
-  const zs = relief ? 1.8 : 1.0;
+  const zs = relief ? 1.1 : 1.0;
   const make = (n: ArtNode, parent: ArtNode | null, parentObj: THREE.Object3D) => {
     const g = new THREE.Group();
     const [px, py] = n.pivot;
-    if (parent) g.position.set((px - parent.pivot[0]) * S, -(py - parent.pivot[1]) * S, (n.z - parent.z) * zs);
+    const lift = relief && (n.id === 'eye' || n.id === 'earNear') ? 0.16 : 0;
+    if (parent) g.position.set((px - parent.pivot[0]) * S, -(py - parent.pivot[1]) * S, (n.z - parent.z) * zs + lift);
     else g.position.set((px - 200) * S, -(py - 300) * S, n.z * zs);
     parentObj.add(g);
     objs[n.id] = g;
@@ -150,7 +151,7 @@ function buildRig(relief: boolean) {
       c.clearRect(0, 0, 640, 960);
       c.drawImage(img, 0, 0, 640, 960);
       tex.needsUpdate = true;
-      if (relief) applyRelief(geo, canvas, 0.22);
+      if (relief) applyRelief(geo, canvas, 0.14);
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgOf(n.art));
     disposables.push(geo, mat, tex);
@@ -279,9 +280,9 @@ const RatStage: React.FC<{ kind: Kind; ctl: React.MutableRefObject<Ctl> }> = ({ 
       rootG.rotation.z = -p.rootRot * RAD;
       rootG.scale.set(p.rootSx, p.rootSy, 1);
       rootG.position.y = -p.rootY * S + 2.72 * (p.rootSy - 1);
-      yawNow += (c.mx * 0.65 - 0.2 - yawNow) * 0.08;
+      yawNow += (clamp(c.mx, -1, 1) * 0.3 - 0.1 - yawNow) * 0.08;
       yaw.rotation.y = yawNow;
-      yaw.rotation.x = -c.my * 0.12;
+      yaw.rotation.x = -c.my * 0.08;
       if (dir) dir.position.set(c.mx * 4, 2 - c.my * 3, 6);
       renderer.render(scene, camera);
       raf = requestAnimationFrame(tick);
