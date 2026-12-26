@@ -6,7 +6,7 @@ import type { ArtNode } from '../assets/ratArt';
 const S = 0.01;
 const RAD = Math.PI / 180;
 type Ctl = { amp: number; phase: number; mx: number; my: number };
-type Kind = 'svg' | 'layers' | 'relief' | 'pencil';
+type Kind = 'svg' | 'layers' | 'relief' | 'pencil' | 'cross';
 type Pose = {
   rot: Record<string, number>;
   scl: Record<string, [number, number]>;
@@ -36,6 +36,26 @@ function pencilParts(art: string) {
     .replace(/stroke-width="3"/g, 'stroke-width="4.5"');
   const thin = lines.replace(/stroke-width="4.5"/g, 'stroke-width="1.4"');
   return { fills, lines, thin };
+}
+
+const FLAT2: Record<string, string> = { 'url(#fur)': '#f5ebd0', 'url(#furD)': '#dccaa0', 'url(#cape)': '#d2a24a', 'url(#lin)': '#6e2b22' };
+
+const CROSS_DEFS =
+  '<defs><pattern id="hx1" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="5" stroke="#4a3322" stroke-width="0.9"/></pattern>' +
+  '<pattern id="hx2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)"><line x1="0" y1="0" x2="0" y2="6" stroke="#4a3322" stroke-width="0.9"/></pattern>' +
+  '<linearGradient id="gx1" x1="1" y1="0" x2="0" y2="1"><stop offset="0.25" stop-color="#000"/><stop offset="0.75" stop-color="#fff"/></linearGradient>' +
+  '<linearGradient id="gx2" x1="1" y1="0" x2="0" y2="1"><stop offset="0.6" stop-color="#000"/><stop offset="0.95" stop-color="#fff"/></linearGradient>' +
+  '<mask id="shx1" maskContentUnits="objectBoundingBox"><rect x="-0.2" y="-0.2" width="1.4" height="1.4" fill="url(#gx1)"/></mask>' +
+  '<mask id="shx2" maskContentUnits="objectBoundingBox"><rect x="-0.2" y="-0.2" width="1.4" height="1.4" fill="url(#gx2)"/></mask></defs>';
+
+function crossArt(art: string) {
+  const flat = art
+    .replace(/url\(#(fur|furD|cape|lin)\)/g, (m) => FLAT2[m])
+    .replace(/<path[^>]*fill="url\(#hatch\)"[^>]*\/>/g, '');
+  return flat.replace(
+    /<path d="([^"]+)" fill="(?!none"|url|#3b2819"|#fff)([^"]+)"[^>]*\/>/g,
+    (m, d) => `${m}<path d="${d}" fill="url(#hx1)" mask="url(#shx1)"/><path d="${d}" fill="url(#hx2)" mask="url(#shx2)"/>`
+  );
 }
 
 const kidsOf = (id: string | null) => NODES.filter((n) => n.parent === id);
@@ -193,19 +213,21 @@ const RatStage: React.FC<{ kind: Kind; ctl: React.MutableRefObject<Ctl> }> = ({ 
     if (!el) return;
     let raf = 0;
 
-    if (kind === 'svg' || kind === 'pencil') {
+    if (kind === 'svg' || kind === 'pencil' || kind === 'cross') {
       const pencil = kind === 'pencil';
-      const fid = pencil ? 'boilP' : 'boilA';
+      const cross = kind === 'cross';
+      const fid = pencil ? 'boilP' : cross ? 'boilE' : 'boilA';
       const nest = (n: ArtNode): string => {
         const ks = kidsOf(n.id);
         const before = ks.filter((k) => k.z < n.z).map(nest).join('');
         const after = ks.filter((k) => k.z >= n.z).map(nest).join('');
+        if (cross) return `<g data-n="${n.id}">${before}${crossArt(n.art)}${after}</g>`;
         if (!pencil) return `<g data-n="${n.id}">${before}${n.art}${after}</g>`;
         const pp = pencilParts(n.art);
         return `<g data-n="${n.id}">${before}<g transform="translate(5 4)">${pp.fills}</g>${pp.lines}<g opacity="0.55" transform="translate(-1.8 -1.4)">${pp.thin}</g>${after}</g>`;
       };
       el.innerHTML =
-        `<svg viewBox="-10 60 440 540" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%;overflow:visible">${DEFS}${pencil ? boilFilter('boilP', 4.8, 0.022) : boilFilter('boilA', 3.2, 0.035)}` +
+        `<svg viewBox="-10 60 440 540" preserveAspectRatio="xMidYMax meet" style="width:100%;height:100%;overflow:visible">${DEFS}${cross ? CROSS_DEFS : ''}${pencil ? boilFilter('boilP', 4.8, 0.022) : cross ? boilFilter('boilE', 2.6, 0.03) : boilFilter('boilA', 3.2, 0.035)}` +
         `<ellipse data-n="shadow" cx="215" cy="574" rx="150" ry="11" fill="rgba(0,0,0,.45)"/>` +
         `<g data-n="root" filter="url(#${fid})">${kidsOf(null).map(nest).join('')}</g></svg>`;
       const q = (id: string) => el.querySelector(`[data-n="${id}"]`) as SVGGElement;
@@ -333,6 +355,7 @@ const CARDS: { kind: Kind; title: string; text: string }[] = [
   { kind: 'layers', title: 'B. Paper theatre', text: 'The same parts as separate cards at different depths. Real parallax when you move the pointer.' },
   { kind: 'relief', title: 'C. Puffy relief', text: 'Each card is inflated into a soft volume and lit by a lantern that follows your pointer.' },
   { kind: 'pencil', title: 'D. Grease pencil', text: 'Loose double-stroke ink lines over flat colour that sits slightly off the lines, with a wobbling, redrawn feel.' },
+  { kind: 'cross', title: 'E. Cross-hatched ink', text: 'Engraving-style shading: one set of hatch lines in the shadows and a second set crossing them in the darkest areas.' },
 ];
 
 export const RatCompare: React.FC = () => {
@@ -369,7 +392,7 @@ export const RatCompare: React.FC = () => {
   return (
     <div style={{ minHeight: '100vh', background: '#0e0d0b', color: '#efe6d2', padding: '24px', fontFamily: 'serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
-        <h1 style={{ fontSize: 28, margin: 0 }}>Sir Rattus: four styles</h1>
+        <h1 style={{ fontSize: 28, margin: 0 }}>Sir Rattus: five styles</h1>
         <a href="#" style={{ color: '#d9a826' }}>Back to the quest</a>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 16 }}>
