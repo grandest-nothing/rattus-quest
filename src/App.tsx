@@ -5,6 +5,9 @@ import Lenis from '@studio-freight/lenis';
 import { Header } from './components/Header';
 import { LanternCanvas } from './components/LanternCanvas';
 import { RatPathCanvas } from './components/RatPathCanvas';
+import { SirRattusWalker } from './components/SirRattusWalker';
+import { RadialHatchMarks } from './components/RadialHatchMarks';
+import { CrucibleMonolithScene } from './components/CrucibleMonolithScene';
 import { useQuestStore } from './store';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -63,6 +66,7 @@ const ACTS_DATA = [
     vignetteTitle: 'The Arch & Sphere',
     vignetteText: 'A massive sphere of raw mineral rotating over the ascent.',
     rotate: 1,
+    hasMonolith3D: true,
   },
   {
     num: 'VII',
@@ -126,6 +130,8 @@ export const App: React.FC = () => {
       <Header />
       <LanternCanvas />
       <RatPathCanvas />
+      <SirRattusWalker />
+      <RadialHatchMarks />
 
       {/* Hero Welcome Chapter */}
       <section className="min-h-screen flex flex-col justify-center items-center px-6 sm:px-16 text-center relative z-10 pt-20">
@@ -136,10 +142,10 @@ export const App: React.FC = () => {
           Rattus Quest
         </h1>
         <p className="font-renaissance text-xl sm:text-2xl italic text-parchment-300 max-w-2xl mx-auto leading-relaxed">
-          Follow Sir Rattus down the alchemical path in search of the Great Golden Wheel. Move your lantern to dispel the ink shadows.
+          Follow Sir Rattus as he scampers down the parchment trail. Move your cursor to shed lantern light across the woodcut shadows.
         </p>
         <div className="mt-12 inline-flex items-center space-x-3 text-xs tracking-widest uppercase text-cheese-400 border border-cheese-400/30 px-6 py-3 rounded-full bg-ink-900/40 backdrop-blur-sm animate-pulse">
-          <span>Scroll to Walk the Path</span>
+          <span>Scroll to Guide the Pilgrim</span>
           <span>↓</span>
         </div>
       </section>
@@ -152,6 +158,8 @@ export const App: React.FC = () => {
             index % 2 === 1 ? 'bg-ink-900/20' : ''
           }`}
         >
+          {act.hasMonolith3D && <CrucibleMonolithScene />}
+
           <div className="max-w-4xl w-full z-10 space-y-8">
             <div className="flex items-center space-x-4">
               <span className="font-blackletter text-cheese-400 text-lg sm:text-xl">Actus {act.num}</span>
