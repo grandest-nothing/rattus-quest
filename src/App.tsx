@@ -8,6 +8,7 @@ import { RatPathCanvas } from './components/RatPathCanvas';
 import { SirRattusWalker } from './components/SirRattusWalker';
 import { RadialHatchMarks } from './components/RadialHatchMarks';
 import { CrucibleMonolithScene } from './components/CrucibleMonolithScene';
+import { FloatingFrameVignette } from './components/FloatingFrameVignette';
 import { useQuestStore } from './store';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -126,7 +127,7 @@ export const App: React.FC = () => {
   }, [setCurrentAct, setScrollProgress]);
 
   return (
-    <div ref={containerRef} className="relative bg-ink-950 text-parchment-200 min-h-screen selection:bg-cheese-500 selection:text-ink-950">
+    <div ref={containerRef} className="relative bg-ink-950 text-parchment-100 min-h-screen selection:bg-cheese-500 selection:text-ink-950">
       <Header />
       <LanternCanvas />
       <RatPathCanvas />
@@ -174,24 +175,19 @@ export const App: React.FC = () => {
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-              {/* Inset Vignette Box */}
-              <div
-                style={{ transform: `rotate(${act.rotate}deg)` }}
-                className={`ink-panel p-4 rounded-sm shadow-2xl transition-transform hover:scale-105 duration-300 ${
-                  index % 2 === 1 ? 'md:order-last' : ''
-                }`}
-              >
-                <div className="aspect-square bg-parchment-300/40 border border-ink-950 flex flex-col items-center justify-center p-5 text-center">
-                  <span className="font-blackletter text-base text-ink-950 mb-2">{act.vignetteTitle}</span>
-                  <p className="font-renaissance text-xs italic text-ink-950/80 leading-relaxed">
-                    {act.vignetteText}
-                  </p>
-                </div>
+              {/* Floating Frame Vignette Box (Reference Active Theory FloatingFrame) */}
+              <div className={index % 2 === 1 ? 'md:order-last' : ''}>
+                <FloatingFrameVignette
+                  title={act.vignetteTitle}
+                  text={act.vignetteText}
+                  align={index % 2 === 1 ? 'right' : 'left'}
+                  rotate={act.rotate}
+                />
               </div>
 
               {/* Main Narrative Dialogue Box */}
               <div className="bg-ink-900/80 ink-border-dark p-6 sm:p-8 md:col-span-2 rounded-sm backdrop-blur-sm shadow-xl space-y-4">
-                <p className="font-renaissance text-lg sm:text-2xl text-parchment-200 leading-relaxed italic">
+                <p className="font-renaissance text-lg sm:text-2xl text-parchment-100 leading-relaxed italic">
                   {act.text}
                 </p>
                 <div className="pt-4 flex justify-between items-center text-xs tracking-widest text-parchment-400 uppercase border-t border-parchment-200/10">
