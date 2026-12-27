@@ -1,5 +1,5 @@
 import Lenis from 'lenis';
-import { CAPTIONS, DARK, LENGTH, RAT_END, RAT_START, STOPS, cameraNarrow, cameraWide, clamp, ground, hurries, lerp, ratAt, slope, smooth } from './world';
+import { CAPTIONS, DARK, DESCENT, DISMOUNT, LENGTH, MOUNT, NIGHT, OASIS, SHOP, WELL, RAT_END, RAT_START, STOPS, cameraNarrow, cameraWide, airborne, clamp, ground, hurries, leapAt, lerp, ratAt, riding, slope, smooth, zoomAt } from './world';
 
 /* Sir Rattus's drawings share one canvas size and one ground line. */
 const ART = { w: 1640, h: 1240, foot: 1180, body: 900 };
@@ -12,6 +12,8 @@ const LEAD = 130; // how far he ambles on by himself when you stop
 const calmSrc = Array.from({ length: 16 }, (_, i) => `art/calm-${String(i).padStart(2, '0')}.webp`);
 const rushSrc = Array.from({ length: 8 }, (_, i) => `art/rush-${i}.webp`);
 
+const TROD = 125; // ground the donkey covers per drawing
+const SEAT = 185 * K; // his feet hang this far below his seat in the riding drawing
 const polishSrc = ['art/polish-0.webp', 'art/polish-1.webp'];
 
 type Placed = { el: HTMLElement; x: number; y: number; w: number; h: number; d: number; k: number; nx: number; ny: number; on: boolean; late: Element[] };
@@ -50,6 +52,23 @@ export function startJourney(root: HTMLElement): () => void {
   const wipe = $<HTMLElement>('.wipe');
   const flask = $('.flask');
   const home = $('.home');
+  const donkey = $('.donkey');
+  const donkeyBody = $('.donkey-body');
+  const mounts = Array.from(donkey.querySelectorAll<HTMLImageElement>('[data-ride]'));
+  const mirage = $('.mirage');
+  const slices = Array.from(mirage.querySelectorAll<HTMLElement>('.slice'));
+  const hot = $('.hot');
+  const touch = $('.touch');
+  const menta = $('.menta');
+  const colour = $('.well-colour');
+  const blown = $<HTMLCanvasElement>('.blown');
+  const salt = blown.getContext('2d')!;
+  const grains = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random(), Math.random()]);
+  const lotus = Array.from(root.querySelectorAll<HTMLElement>('[data-lotus]'));
+  const fars = Array.from(root.querySelectorAll<HTMLElement>('[data-far]')).map((el) => {
+    const [x, w, d] = el.dataset.far!.split(',').map(Number);
+    return { el, x, w, d };
+  });
   const routes = Array.from(root.querySelectorAll<SVGPathElement>('[data-route]')).map((el) => {
     const [a, b] = el.dataset.route!.split(',').map(Number);
     return { el, a, b };
@@ -91,6 +110,8 @@ export function startJourney(root: HTMLElement): () => void {
     narrow = vw / U < 1100;
     root.style.setProperty('--u', `${U}px`);
     root.classList.toggle('narrow', narrow);
+    blown.width = Math.round(vw * 0.8);
+    blown.height = Math.round(vh * 0.8);
     track.style.height = `${LENGTH * U + vh}px`;
     caps.forEach((c) => {
       c.w = c.el.offsetWidth;
@@ -129,7 +150,7 @@ export function startJourney(root: HTMLElement): () => void {
       im.decode().then(() => bank.set(src, im)).catch(() => undefined).finally(done);
     });
   Promise.all(['art/stand.webp', ...calmSrc].map(load)).then(() => {
-    if (!dead) [...rushSrc, ...polishSrc, 'art/startle.webp'].forEach(load);
+    if (!dead) [...rushSrc, ...polishSrc, 'art/startle.webp', 'art/ride.webp', 'art/offer.webp'].forEach(load);
   });
 
   let shown = '';
@@ -160,7 +181,45 @@ export function startJourney(root: HTMLElement): () => void {
   const again = $('.again');
   const onAgain = () => (lenis ? lenis.scrollTo(0, { duration: 2.6 }) : window.scrollTo(0, 0));
   again.addEventListener('click', onAgain);
-  home.addEventListener('click', onAgain);
+
+  /* the drop swells into a pill when you ask for it; a second press goes to the top */
+  let openTimer = 0;
+  let openedAt = 0;
+  let hovering = false;
+  let greeted = false;
+  let openS = 0;
+  const shut = () => {
+    clearTimeout(openTimer);
+    header.classList.remove('open');
+  };
+  const openPill = (stay: number) => {
+    clearTimeout(openTimer);
+    if (!header.classList.contains('open')) openedAt = performance.now();
+    openS = window.scrollY / U;
+    header.classList.add('open');
+    if (stay) openTimer = window.setTimeout(shut, stay);
+  };
+  const onEnter = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
+    hovering = true;
+    openPill(0);
+  };
+  const onLeave = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
+    hovering = false;
+    openPill(450);
+  };
+  const onFocus = () => home.matches(':focus-visible') && openPill(0);
+  const onHome = (e: MouseEvent) => {
+    const byKey = e.detail === 0;
+    if (byKey || (header.classList.contains('open') && performance.now() - openedAt > 260)) onAgain();
+    else openPill(4000);
+  };
+  home.addEventListener('pointerenter', onEnter);
+  home.addEventListener('pointerleave', onLeave);
+  home.addEventListener('focus', onFocus);
+  home.addEventListener('blur', shut);
+  home.addEventListener('click', onHome);
 
   /* ---------- lantern ---------- */
   let px = 0.5;
@@ -207,8 +266,10 @@ export function startJourney(root: HTMLElement): () => void {
     const cam = narrow ? cameraNarrow : cameraWide;
     const cx = cam.x(s);
     const cy = cam.y(s);
-    const halfW = vw / U / 2;
-    const halfH = vh / U / 2;
+    // seen from farther away, more of the world fits on screen
+    const zoom = still ? 1 : zoomAt(ratX);
+    const halfW = vw / U / 2 / zoom;
+    const halfH = vh / U / 2 / zoom + (1 - zoom) * 180;
 
     /* tilt of the page: the faster you go, the more it leans back */
     const wantTilt = still ? 0 : clamp(Math.abs(v) / 1500, 0, 1) * 9;
@@ -221,7 +282,7 @@ export function startJourney(root: HTMLElement): () => void {
     px = lerp(px, still ? 0.5 : tx, pk);
     py = lerp(py, still ? 0.45 : ty, pk);
     const yaw = still ? 0 : (px - 0.5) * 1.6;
-    stage.style.transform = `perspective(${Math.round(1300 * Math.max(U, 0.6))}px) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)`;
+    stage.style.transform = `perspective(${Math.round(1300 * Math.max(U, 0.6))}px) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg)${zoom < 0.9995 ? ` scale(${zoom.toFixed(4)})` : ''}`;
 
     /* everything pinned to the world */
     for (const p of placed) {
@@ -267,6 +328,14 @@ export function startJourney(root: HTMLElement): () => void {
     const past = cy > 520;
     header.classList.toggle('show', past);
     header.toggleAttribute('inert', !past);
+    if (!past) {
+      greeted = false;
+      if (header.classList.contains('open')) shut();
+    } else if (!greeted) {
+      greeted = true;
+      openPill(2200);
+      openS = 1e9; // the first hello is not cut short by scrolling
+    } else if (openS < 1e8 && !hovering && !home.matches(':focus-visible') && Math.abs(s - openS) > 140) shut();
 
     /* ---------- Sir Rattus ---------- */
     const path = ratAt(s);
@@ -286,6 +355,10 @@ export function startJourney(root: HTMLElement): () => void {
       if (s >= from && s <= to) held = true;
     }
     if (held) lead = 0;
+    // once he has left the ground he always finishes the jump
+    const jump = leapAt(path);
+    if (jump && still) lead = (path > (jump[0] + jump[1]) / 2 ? jump[1] : jump[0]) - path;
+    else if (jump && idle > 0.12) lead = Math.min(jump[1] - path, lead + 620 * dt);
     const nx = path + lead;
     const dx = nx - ratX;
     ratX = nx;
@@ -310,12 +383,34 @@ export function startJourney(root: HTMLElement): () => void {
       phase = (((phase + clamp((dx / stride) * 8, -cap, cap)) % 8) + 8) % 8;
     }
 
+    /* the donkey waits, carries him across, and stops where it smells mint */
+    const dkx = clamp(ratX, MOUNT, DISMOUNT);
+    const donkeyOn = Math.abs(dkx - cx) < halfW + 520 && Math.abs(SHOP - cy) < halfH + 700;
+    if (mounts.length && Math.abs(dkx - cx) < 4200) for (const m of mounts.splice(0)) m.src = m.dataset.ride!;
+    donkey.style.visibility = donkeyOn ? 'visible' : 'hidden';
+    const aboard = riding(ratX);
+    let bob = 0;
+    if (donkeyOn) {
+      const step = (dkx - MOUNT) / TROD;
+      const moving = aboard && ratSpeed > 12;
+      const pose = moving ? [1, 2, 3, 0][Math.floor(step) % 4] : 0;
+      bob = moving && !still ? Math.sin(step * Math.PI) * 5 : 0;
+      donkey.dataset.step = String(pose);
+      donkey.style.transform = `translate3d(${(vw / 2 + (dkx - cx) * U).toFixed(2)}px,${(vh / 2 + (SHOP - cy) * U).toFixed(2)}px,0)`;
+      donkeyBody.style.transform = `translateY(${(-bob * U).toFixed(2)}px)`;
+    }
+
+    const air = airborne(ratX);
     const ratOn = Math.abs(ratX - cx) < halfW + 500 && Math.abs(ground(ratX) - cy) < halfH + 600;
     rat.style.visibility = ratOn && path > RAT_START ? 'visible' : 'hidden';
     if (ratOn) {
       let src = 'art/stand.webp';
       let hold = 0;
-      if (gait === 'calm') {
+      if (aboard) src = 'art/ride.webp';
+      else if (air) {
+        const [a, b] = leapAt(ratX)!;
+        src = rushSrc[(ratX - a) / (b - a) < 0.55 ? 3 : 4];
+      } else if (gait === 'calm') {
         const f = phase * 2;
         src = calmSrc[Math.floor(f) % 16];
         // hold his body with the planted foot between drawings, so feet don't skate
@@ -323,19 +418,20 @@ export function startJourney(root: HTMLElement): () => void {
       } else if (gait === 'rush') src = rushSrc[Math.floor(phase) % 8];
       else if (s > STOPS.thieves[1] - 40 && s < STOPS.thieves[2] + 80) src = 'art/startle.webp';
       else if (s > STOPS.glass[1] - 20 && s < STOPS.glass[2] + 20) src = polishSrc[Math.floor((s - STOPS.glass[1]) / 95) % 2 === 0 ? 0 : 1];
+      else if (s > STOPS.menta[1] + 900 && s < STOPS.menta[1] + 2150) src = 'art/offer.webp';
       draw(src);
-      const gy = ground(ratX);
+      const gy = ground(ratX) - air - bob + (aboard ? SEAT : 0);
       const rx = ratX - hold;
       rat.style.transform = `translate3d(${(vw / 2 + (rx - cx) * U).toFixed(2)}px,${(vh / 2 + (gy - cy) * U).toFixed(2)}px,0)`;
-      const a = slope(ratX);
+      const a = air ? 0 : slope(ratX);
       const breath = gait === 'stand' && !still ? 1 + Math.sin(now / 620) * 0.0065 : 1;
       ratTurn.style.transform = `rotate(${(a * 0.62).toFixed(4)}rad) scaleY(${breath.toFixed(4)})`;
       shade.style.transform = `rotate(${a.toFixed(4)}rad)`;
       // he steps out from behind the tall book: hide whatever is still behind it
       const behind = (215 - (rx - ART.body * K)) / RAT_W;
       ratTurn.style.clipPath = behind > 0 ? `inset(-20% -20% -20% ${(clamp(behind, 0, 1.2) * 100).toFixed(2)}%)` : 'none';
-      shade.style.opacity = behind > 0.35 ? '0' : '1';
-      glow.style.opacity = (smooth((ratX - 6500) / 600) * (1 - smooth((ratX - DARK[1] + 100) / 600))).toFixed(3);
+      shade.style.opacity = behind > 0.35 || air ? '0' : '1';
+      glow.style.opacity = (smooth((ratX - 6500) / 600) * (1 - smooth((ratX - DARK[1] + 100) / 600)) + smooth((ratX - DESCENT[0]) / 500) * (1 - smooth((ratX - DESCENT[1]) / 400))).toFixed(3);
       wind.style.opacity = gait === 'rush' && !still ? smooth((ratSpeed - 250) / 400).toFixed(3) : '0';
     }
 
@@ -384,13 +480,69 @@ export function startJourney(root: HTMLElement): () => void {
     wipe.style.strokeDashoffset = String(1 - clean);
     flask.classList.toggle('shine', clean > 0.96);
 
+    /* ---------- Act IV: things too far away to move much ---------- */
+    if (cx > 25000 && cx < 35500) {
+      for (const f of fars) {
+        const d = still ? 0.12 : f.d;
+        f.el.style.transform = `translate3d(${(((f.x - cx) * d + cx - NIGHT.x - f.w / 2) * U).toFixed(2)}px,0,0)`;
+      }
+      const seen = smooth((ratX - 29350) / 450) * (1 - smooth((ratX - 30550) / 450));
+      mirage.style.opacity = (seen * 0.92).toFixed(3);
+      const loose = 5 + (1 - seen) * 90;
+      if (seen > 0.001)
+        slices.forEach((el, i) => {
+          el.style.transform = `translateX(${(still ? 0 : (Math.sin(now / 620 + i * 0.9) * 0.7 + Math.sin(now / 410 + i * 2.1) * 0.3) * loose * U).toFixed(2)}px)`;
+        });
+    }
+    hot.classList.toggle('pop', ratX > 26520 && ratX < 28100);
+    const gale = still ? 0 : smooth((ratX - 26700) / 900) * (1 - smooth((ratX - 32100) / 700));
+    blown.style.visibility = gale > 0.01 ? 'visible' : 'hidden';
+    if (gale > 0.01) {
+      const { width: bw, height: bh } = blown;
+      salt.clearRect(0, 0, bw, bh);
+      salt.lineWidth = Math.max(1, U * 1.8);
+      salt.lineCap = 'round';
+      const gust = 0.65 + 0.35 * Math.sin(now / 2300);
+      for (const g of grains) {
+        g[0] -= (dt * (0.16 + g[2] * 0.2) * gust + ((dx * U) / vw) * 0.3) * 1;
+        if (g[0] < -0.1) g[0] += 1.2;
+        if (g[0] > 1.15) g[0] -= 1.2;
+        const x = g[0] * bw;
+        const y = (0.42 + g[1] * 0.4 + Math.sin(now / 900 + g[3] * 6) * 0.006) * bh;
+        const l = (26 + g[2] * 60) * U * 0.5;
+        salt.strokeStyle = `rgba(214,172,104,${(gale * gust * (0.25 + g[3] * 0.55)).toFixed(3)})`;
+        salt.beginPath();
+        salt.moveTo(x, y);
+        salt.quadraticCurveTo(x + l * 0.5, y - 3 * U, x + l, y + 1.5 * U);
+        salt.stroke();
+      }
+    }
+
+    /* ---------- Act V: his lamp finds the colour, then Menta brings all of it ---------- */
+    const m0 = STOPS.menta[1];
+    if (cx > WELL.x - 1600 && cx < WELL.x + WELL.w + 1600 && cy > OASIS - 1300) {
+      const bloom = smooth((s - m0 - 600) / 1500);
+      const lx = lerp(cx + ((px - 0.5) * vw) / U, STOPS.menta[0] + 170, bloom) - WELL.x;
+      const ly = lerp(cy + ((py - 0.5) * vh) / U, OASIS - 150, bloom) - WELL.y;
+      colour.style.setProperty('--cx', `${(lx * U).toFixed(1)}px`);
+      colour.style.setProperty('--cy', `${(ly * U).toFixed(1)}px`);
+      colour.style.setProperty('--r', ((narrow ? 270 : 360) + bloom * 4300).toFixed(0));
+      const mp = s < m0 - 420 ? '0' : s > m0 + 900 && s < m0 + 2150 ? '2' : '1';
+      if (menta.dataset.pose !== mp) menta.dataset.pose = mp;
+      lotus.forEach((el, i) => {
+        const k = String(Math.floor(clamp((s - m0 - 1150 - i * 130) / 260, 0, 2)));
+        if (el.dataset.k !== k) el.dataset.k = k;
+      });
+    }
+    touch.classList.toggle('pop', s > m0 + 980 && s < m0 + 3000);
+
     /* ---------- words ---------- */
     for (const c of caps) {
       const wx = narrow ? c.nx : c.x;
       const wy = narrow ? c.ny : c.y;
       const ddx = wx - cx;
       const ddy = wy - cy;
-      const on = Math.abs(ddx) < c.reach && Math.abs(ddy) < halfH - 20 && s >= c.span[0] && s <= c.span[1];
+      const on = Math.abs(ddx) < c.reach && Math.abs(ddy) < halfH - 20 / zoom && s >= c.span[0] && s <= c.span[1];
       const near = Math.abs(ddx) < c.reach + 700 && Math.abs(ddy) < halfH + 400;
       if (on !== c.on) {
         c.on = on;
@@ -400,9 +552,11 @@ export function startJourney(root: HTMLElement): () => void {
       if (near) {
         // while it is open, keep the whole box on screen
         const room = vw / 2 - c.w / 2 - 14;
-        const X = clamp(ddx * U, -room, room);
-        const top = Math.max(ddy * U, -vh / 2 + 74 + c.h / 2);
-        c.el.style.transform = `translate3d(${(vw / 2 + X - c.w / 2).toFixed(2)}px,${(vh / 2 + top - c.h / 2).toFixed(2)}px,0)`;
+        // the box keeps its size on screen however far back the camera stands
+        const X = clamp(ddx * U * zoom, -room, room) / zoom;
+        const drop = 0.12 * vh * (1 - zoom);
+        const top = (clamp(ddy * U * zoom + drop, -vh / 2 + 74 + c.h / 2, Math.max(vh / 2 - 16 - c.h / 2, ddy * U * zoom)) - drop) / zoom;
+        c.el.style.transform = `translate3d(${(vw / 2 + X - c.w / 2).toFixed(2)}px,${(vh / 2 + top - c.h / 2).toFixed(2)}px,0)${zoom < 0.9995 ? ` scale(${(1 / zoom).toFixed(4)})` : ''}`;
       }
     }
 
@@ -425,6 +579,11 @@ export function startJourney(root: HTMLElement): () => void {
     window.removeEventListener('resize', onResize);
     window.removeEventListener('pointermove', onPointer);
     again.removeEventListener('click', onAgain);
-    home.removeEventListener('click', onAgain);
+    shut();
+    home.removeEventListener('pointerenter', onEnter);
+    home.removeEventListener('pointerleave', onLeave);
+    home.removeEventListener('focus', onFocus);
+    home.removeEventListener('blur', shut);
+    home.removeEventListener('click', onHome);
   };
 }

@@ -46,13 +46,11 @@ An 8-act scroll-driven narrative adapted from the heroic structure of *The Alche
 
 ---
 
-## Act V: The Oasis of the Scented Well (Fatima)
-- **Visual Staging:** Lush underground cistern fed by mountain springs. Overhanging fig roots, luminous moss, and clear water pools.
-- **Narrative:** At the cistern edge, Rattus encounters Fatima, a field rat gathering dried clover. For the first time, his desire to continue falters—love tempts him to stay forever in the shelter of the oasis.
-- **Motion & Panels:**
-  - The pointer lantern illuminates vibrant greens and soft ochre reflections in the water.
-  - Inset vignette: their paws meeting across a floating lotus petal.
-- **Dialogue Box:** *"‘Go,’ whispered Fatima. ‘If what you seek is forged of true gold, you will return. An oasis is a resting place for pilgrims, not their grave.’"*
+## Act V: The Oasis of the Scented Well (Menta)
+- **Visual Staging:** An underground cistern beneath a fig tree: roots, moss, copper pipes and a green pool.
+- **Narrative:** Rattus meets Menta, a field rat who gathers mint and counts its leaves. He stays for a drink, then for a season. For the first time he does not want to go on.
+- **Motion & Panels:** The well starts as bare ink; the pointer lantern finds its colour, and meeting Menta fills in the rest. Inset: two paws meeting over a floating petal. Lilies open one by one as the season passes.
+- **Words:** "Go," she said. "A well is not a house."
 
 ---
 

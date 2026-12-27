@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { startJourney } from './engine';
+import { Oasis, Paths, Salt } from './Desert';
 import { Boil, Panel, Place, Prop, hatch, ring, seeded } from './Ink';
-import { CAPTIONS, CASKS, CAT, CHUTE, DARK, DESK, FALL, FLOOR, GAP, PORT, QUILL, RAMP, RAT_END, SEWER, SHELF, SHOP, STOPS, ground, groundPath } from './world';
+import { CAPTIONS, CASKS, CAT, CHUTE, DARK, DESK, FALL, FLOOR, GAP, PORT, QUILL, RAMP, SEWER, SHELF, SHOP, STOPS, ground, groundPath } from './world';
 
 const u = (n: number) => `calc(var(--u) * ${n})`;
 
@@ -258,12 +259,6 @@ const between = (from: number, to: number) => (Math.atan2(ground(to) - ground(fr
 
 const Threshold: React.FC = () => {
   const out = useMemo(() => hatch(3600, 640, 'left', 29), []);
-  const floor = useMemo(() => {
-    const r = seeded(77);
-    let d = '';
-    for (let x = 60; x < 2900; x += 60 + r() * 90) d += `M${x.toFixed(0)} ${(18 + r() * 26).toFixed(0)}h${(40 + r() * 120).toFixed(0)}`;
-    return d;
-  }, []);
   const rays = useMemo(
     () =>
       [0, 1, 2].map((k) => {
@@ -321,9 +316,6 @@ const Threshold: React.FC = () => {
       <Place x={DARK[0]} y={3300} w={DARK[1] - DARK[0]} h={3600} z={4} className="ink" />
       <Place x={DARK[1] - 2} y={3300} w={640} h={3600} z={4}>
         <svg className="over" viewBox="0 0 640 3600" aria-hidden="true"><path d={out} transform="translate(640 0) scale(-1 1)" fill="var(--ink)" /></svg>
-      </Place>
-      <Place x={6900} y={FLOOR - 4} w={3000} h={70} z={5}>
-        <svg className="over" viewBox="0 0 3000 70" aria-hidden="true"><path d={floor} stroke="#6d4d2a" strokeWidth="4" strokeLinecap="round" /></svg>
       </Place>
       <Place x={CAT[0] - 400} y={CAT[1] - 300} w={800} h={600} z={5} small={0.86} narrow={[CAT[0] - 60, CAT[1] + 20]} className="cat">
         <img className="fit" data-src="art/cat.webp" alt="" />
@@ -440,15 +432,6 @@ const Port: React.FC = () => {
     return d;
   }, []);
   const gx = STOPS.glass[0];
-  const salt = useMemo(() => {
-    const r = seeded(83);
-    let d = '';
-    for (let x = 0; x < 2400; x += 70 + r() * 90) {
-      const y = 16 + r() * 60;
-      d += `M${x.toFixed(0)} ${y.toFixed(0)}l${(30 + r() * 60).toFixed(0)} ${(r() * 12 - 6).toFixed(0)}l${(14 + r() * 30).toFixed(0)} ${(r() * 24).toFixed(0)}`;
-    }
-    return d;
-  }, []);
   const sun = useMemo(() => ring(230, 71, 0.02), []);
   const beams = useMemo(
     () =>
@@ -518,16 +501,8 @@ const Port: React.FC = () => {
       </Place>
       <Prop img="cork" x={gx - 420} y={SHOP + 30} w={84} h={64} z={12} depth={1.05} />
 
-      {/* out onto the salt */}
-      <Place x={23900} y={SHOP} w={2400} h={120} z={2}>
-        <svg className="over" viewBox="0 0 2400 120" aria-hidden="true"><path d={salt} stroke="var(--line)" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.6" /></svg>
-      </Place>
       <Place x={25030} y={SHOP - 695} w={480} h={480} z={2} narrow={[24930, SHOP - 520]} small={0.75}>
         <svg className="over sun" viewBox="-240 -240 480 480" aria-hidden="true"><Boil paths={sun} /><g className="beams"><Boil paths={beams} /></g></svg>
-      </Place>
-      <Place x={RAT_END + 250} y={SHOP - 60} w={760} h={220} z={16} narrow={[RAT_END + 70, SHOP + 185]} className="end">
-        <p>Act IV, The Waste of Salt, is being drawn.</p>
-        <button className="again" type="button">Walk it again</button>
       </Place>
     </>
   );
@@ -592,7 +567,13 @@ export const App: React.FC = () => {
   useLayoutEffect(() => startJourney(root.current!), []);
   return (
     <div className="quest" ref={root}>
-      <header className="header"><button className="home" type="button" aria-label="Rattus Quest, back to the top">Rattus Quest</button></header>
+      <header className="header">
+        <button className="home" type="button" aria-label="Rattus Quest, back to the top">
+          <span className="glass" />
+          <span className="name" aria-hidden="true">Rattus Quest</span>
+          <svg className="chev" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3V16M4.500 10.500L10 16L15.500 10.500" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </header>
       <main className="track">
         <div className="view">
           <div className="stage">
@@ -600,9 +581,12 @@ export const App: React.FC = () => {
             <Hero />
             <Sleeper />
             <Cellar />
+            <Paths />
             <Rat />
             <Threshold />
             <Port />
+            <Salt />
+            <Oasis />
             <Words />
           </div>
         </div>

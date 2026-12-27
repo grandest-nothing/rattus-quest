@@ -1,4 +1,4 @@
-# Rattus Quest: how Acts I to III flow
+# Rattus Quest: how Acts I to V flow
 
 One drawing, one camera, one rat. Nothing cuts and nothing is pinned scene by scene.
 
@@ -26,13 +26,22 @@ One drawing, one camera, one rat. Nothing cuts and nothing is pinned scene by sc
 | 25600-26900 | The route breaks into loose dashes | rushes after them, then slows |
 | 27700 | The glassblower's shop | calm |
 | 28700-30100 | The dusty flask clears as he works | polishes |
-| 31700 | Salt and a gold sun; Act IV is still to be drawn | stands |
+| 32500 | The gold sun, cracked salt | calm |
+| 34500 | Night comes over the page in ink strokes; hot-paws inset | calm |
+| 35500-35900 | The donkey waits | runs and leaps on |
+| 35900-40000 | The camera steps back; moon, ridge and stars drift slowly; a cheese palace shimmers and dissolves | rides |
+| 40000-40600 | The fig tree, the first green thing | leaps off |
+| 40800-42600 | Down a root into the dark | climbs down, lamp glow |
+| 42600-44000 | The well, still undrawn; the pointer's lantern finds its colour | calm |
+| 44000-47200 | Menta; colour floods in, paws inset, lilies open one by one | stops, offers a paw |
+| 49200-50400 | A green bank | climbs |
+| 51200 | The door with a fire behind it; Act VI is still to be drawn | stands |
 
 `1u` is 1/1000 of a desktop screen height. Positions and words live in `src/world.ts`.
 
 - `src/world.ts`: ground line, camera track, captions.
 - `src/engine.ts`: the single animation loop (scroll, tilt, walk, captions).
-- `src/App.tsx`: the scenery. `src/Ink.tsx`: panels, props, wobbling ink lines.
+- `src/App.tsx`: the scenery of Acts I to III. `src/Desert.tsx`: Acts IV and V, and the ground strips. `src/Ink.tsx`: panels, props, wobbling ink lines.
 
 Rules
 - He always faces right, so the earring stays on his right ear.
@@ -41,6 +50,8 @@ Rules
 - He rushes on the map, down the drain and after the thieves, or anywhere if the reader scrolls fast. Pace changes only as a foot lands.
 - Captions unroll from the left, then lines slide in 0.2 s apart. They reverse on leaving.
 - At a stop (`STOPS` in `world.ts`) he holds his place while the scene plays with the scroll.
-- The header is full width once the logo leaves, then folds into a centred pill that returns to the top.
+- The header is a drop hanging from the top edge. It greets as a pill for two seconds, then closes. Hover, tap or focus opens it; pressing the open pill returns to the top.
+- He is never without ground: `src/Desert.tsx` lays strips between drawings (`src/paths.json`), baked along the same curve as `ground()`. Change that curve and the strips must be baked again.
+- On the salt the camera scale comes from `zoomAt()`; captions keep their size. A leap always finishes, even if the reader stops scrolling.
 - Pictures marked `data-src` load shortly before the camera reaches them.
 - Reduced motion: no tilt, drift, wobble or ambling; captions appear at once.

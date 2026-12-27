@@ -1,5 +1,5 @@
 /**
- * The map of Acts I to III. Everything lives in one big drawing measured in "u"
+ * The map of Acts I to V. Everything lives in one big drawing measured in "u"
  * (1000u = one desktop screen height). The camera glides over it; nothing cuts.
  */
 
@@ -32,6 +32,23 @@ export const SHOP = 5650;
 export const RISE: [number, number] = [17260, 18260];
 export const FALL: [number, number] = [20500, 21600];
 
+/* Act IV */
+export const NIGHT = { x: 27340, y: SHOP - 1796, w: 5860, h: 1750 };
+/** where the donkey waits, and where it stops */
+export const MOUNT = 28200;
+export const DISMOUNT = 31800;
+export const BACK = 440; // height of the donkey's back
+const LEAP_ON: [number, number] = [MOUNT - 330, MOUNT];
+const LEAP_OFF: [number, number] = [DISMOUNT, DISMOUNT + 420];
+export const DESCENT: [number, number] = [32500, 34100];
+
+/* Act V */
+export const OASIS = SHOP + 1000;
+export const CLIMB: [number, number] = [37250, 38350];
+export const HILL = OASIS - 400;
+export const WELL = { x: 34100, y: OASIS - 697, w: 3000, h: 1125 };
+export const MENTA_X = 35590;
+
 /** Straight slope with softened ends, so he never hits a corner. */
 const ramp = (t: number) => {
   const c = clamp(t, 0, 1);
@@ -49,7 +66,25 @@ export const ground = (x: number) =>
   (DESK - FLOOR) * ramp((x - QUILL[0]) / (QUILL[1] - QUILL[0])) +
   (SEWER - DESK) * ramp((x - CHUTE[0]) / (CHUTE[1] - CHUTE[0])) +
   (PORT - SEWER) * smooth((x - RISE[0]) / (RISE[1] - RISE[0])) +
-  (SHOP - PORT) * smooth((x - FALL[0]) / (FALL[1] - FALL[0]));
+  (SHOP - PORT) * smooth((x - FALL[0]) / (FALL[1] - FALL[0])) +
+  (OASIS - SHOP) * ramp((x - DESCENT[0]) / (DESCENT[1] - DESCENT[0])) +
+  (HILL - OASIS) * smooth((x - CLIMB[0]) / (CLIMB[1] - CLIMB[0]));
+
+/** Which leap he is in, if any: its two ends. */
+export const leapAt = (x: number) => [LEAP_ON, LEAP_OFF].find(([a, b]) => x > a && x < b);
+export const riding = (x: number) => x >= MOUNT && x <= DISMOUNT;
+
+/** How far above the ground his feet are: leaping on, riding, leaping off. */
+export const airborne = (x: number) => {
+  if (riding(x)) return BACK;
+  const leap = leapAt(x);
+  if (!leap) return 0;
+  const t = (x - leap[0]) / (leap[1] - leap[0]);
+  return BACK * (leap === LEAP_ON ? t : 1 - t) + 4 * 150 * t * (1 - t);
+};
+
+/** The camera steps back while he crosses the salt. */
+export const zoomAt = (x: number) => 1 - 0.34 * smooth((x - 27650) / 950) * (1 - smooth((x - 31750) / 850));
 
 export const slope = (x: number) => Math.atan2(ground(x + 30) - ground(x - 30), 60);
 
@@ -62,7 +97,7 @@ export const groundPath = (from: number, to: number, step = 40) => {
 /* ---------- the journey: scroll distance -> camera and rat ---------- */
 
 export const RAT_START = 240;
-export const RAT_END = 24650;
+export const RAT_END = 38650;
 const WALK_FROM = 4650;
 
 /** Places where he stops: [x, scroll at arrival, scroll at leaving]. */
@@ -71,6 +106,7 @@ export const STOPS = {
   king: [11780, 16880, 18200],
   thieves: [19380, 24900, 25560],
   glass: [23150, 28700, 30100],
+  menta: [35250, 44000, 47200],
 } as const;
 
 const WALK: [number, number][] = [
@@ -80,8 +116,8 @@ const WALK: [number, number][] = [
 for (const [x, arrive, leave] of Object.values(STOPS)) {
   WALK.push([arrive - 260, x - 190], [arrive, x], [leave, x], [leave + 260, x + 190]);
 }
-WALK.push([31440, RAT_END - 190], [31700, RAT_END]);
-const WALK_TO = 31700;
+const WALK_TO = 51200;
+WALK.push([WALK_TO - 260, RAT_END - 190], [WALK_TO, RAT_END]);
 export const LENGTH = WALK_TO + 500;
 
 type Key = [s: number, x: number, y: number];
@@ -128,13 +164,16 @@ const LOOKS: { wide: Look[]; narrow: Look[] } = {
   wide: [
     [11500, 12150, 12900, 13500, 7960, 4900],
     [27900, 28700, 30000, 30700, 23420, 5290],
-    [31000, 31700, 1e9, 1e9, 24930, 5290],
+    [41300, 42900, 48900, 50100, null, 6420],
+    [42900, 43900, 47200, 48000, 35500, 6420],
+    [50300, 51200, 1e9, 1e9, 38930, 6035],
   ],
   narrow: [
     [11500, 12150, 12900, 13500, 7900, 4900],
     [16200, 16900, 18200, 18800, 11990, 4560],
     [27900, 28700, 30000, 30700, 23330, 5330],
-    [31000, 31700, 1e9, 1e9, 24720, 5360],
+    [42900, 43900, 47200, 48000, 35440, 6350],
+    [50300, 51200, 1e9, 1e9, 38830, 6090],
   ],
 };
 
@@ -174,6 +213,7 @@ const HURRY = [
   [RAMP[0] - 40, RAMP[1] + 60],
   [CHUTE[0] + 60, CHUTE[1] + 80],
   [STOPS.thieves[0] + 60, 20750],
+  [LEAP_ON[0] - 260, LEAP_ON[1]],
 ];
 export const hurries = (x: number) => HURRY.some(([a, b]) => x > a && x < b);
 
@@ -212,4 +252,19 @@ export const CAPTIONS: Caption[] = [
   { id: 'shop', lines: ['An old glassblower gave him', 'a cloth, and no explanations.'], at: [22330, 4900], reach: 440 },
   { id: 'stain', lines: ['Every stain he lifted', 'let a little more light in.'], at: [23990, 4960], narrow: [23330, 5790], reach: 700, span: [29300, 30800] },
   { id: 'see', lines: ['He had lost the map.', 'He was learning to see.'], at: [24330, 4830], narrow: [24620, 4860], reach: 640, span: [31050, 1e9] },
+  { id: 'heat', lines: ['The sun went down.', 'The heat did not.'], at: [25560, 4900], narrow: [25560, 4760], reach: 440 },
+  { id: 'nobody', lines: ['Out here, nobody', 'had drawn a thing.'], at: [26860, 5930], narrow: [26860, 5930], reach: 420 },
+  { id: 'donkey', lines: ['A donkey was going that way.', 'It never said which way.'], at: [28020, 4790], narrow: [28020, 4520], reach: 560 },
+  { id: 'question', lines: ['The salt asked the same question', 'at every step.'], at: [29080, 5900], reach: 420 },
+  { id: 'dinner', lines: ['On the third night', 'the horizon offered dinner.'], at: [29740, 4760], narrow: [29740, 4520], reach: 640 },
+  { id: 'windy', lines: ['The wind had no advice.', 'It had only more wind.'], at: [30980, 5900], reach: 430 },
+  { id: 'smelled', lines: ['Then the donkey stopped', 'and smelled mint.'], at: [31540, 4800], narrow: [31540, 4520], reach: 700, span: [39650, 41300] },
+  { id: 'drip', lines: ['Down there, something', 'was dripping on purpose.'], at: [32930, 6150], narrow: [32760, 6120], reach: 460 },
+  { id: 'green', lines: ['Under the salt,', 'the world was still green.'], at: [34800, 6060], narrow: [34740, 6080], reach: 480, span: [0, 43500] },
+  { id: 'menta', lines: ['Her name was Menta.', 'She was counting leaves.'], at: [35870, 6120], narrow: [35440, 5990], reach: 640, span: [43600, 44600] },
+  { id: 'water', lines: ['He told her about the wheel.', 'She told him about the water.'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [44700, 45400] },
+  { id: 'season', lines: ['He stayed for a drink.', 'Then for a season.'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [45500, 46150] },
+  { id: 'well', lines: ['“Go,” she said.', '“A well is not a house.”'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [46250, 46850] },
+  { id: 'thirsty', lines: ['“And if I come back with nothing?”', '“Then come back thirsty.”'], at: [35870, 6120], narrow: [35440, 6860], reach: 760, span: [46950, 48300] },
+  { id: 'lighter', lines: ['He left lighter,', 'and smelling of mint.'], at: [37900, 5880], narrow: [37800, 5760], reach: 520 },
 ];
