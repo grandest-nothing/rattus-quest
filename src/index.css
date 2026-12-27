@@ -1,24 +1,152 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 :root {
-  color-scheme: dark;
+  --ink: #0e0d0b;
+  --line: #1e130b;
+  --paper: #f8ecd0;
+  --box: #fdf6e3;
+  --cream: #f3f1e9;
+  --ochre: #cda468;
+  --cheese: #f4c430;
+  --display: 'UnifrakturMaguntia', serif;
+  --text: 'EB Garamond', Georgia, serif;
+  --body: clamp(1.125rem, 0.98rem + 0.6vw, 1.55rem);
+  color-scheme: light;
 }
+
+* { box-sizing: border-box; }
+
+html { background: var(--ink); scrollbar-color: #7d6238 #17130e; }
+html.lenis { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
 
 body {
   margin: 0;
-  background-color: #0e0d0b;
-  font-family: 'EB Garamond', serif;
+  background: var(--paper);
+  color: var(--line);
+  font: 600 var(--body) / 1.3 var(--text);
+  -webkit-font-smoothing: antialiased;
 }
 
-.ink-panel {
-  border: 2px solid #0e0d0b;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  background-color: #f2ebd9;
-  color: #0e0d0b;
-}
+::selection { background: var(--cheese); color: var(--ink); }
 
-.ink-border-dark {
-  border: 1px solid rgba(228, 216, 188, 0.2);
+.view { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--paper); }
+.stage { position: absolute; inset: 0; transform-origin: 50% 62%; }
+.place { position: absolute; left: 0; top: 0; }
+.over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fit { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ink { background: var(--ink); }
+
+.boil { visibility: hidden; }
+[data-boil='0'] .b0, [data-boil='1'] .b1, [data-boil='2'] .b2 { visibility: inherit; }
+
+.narrow-only { display: none; }
+.narrow .narrow-only { display: block; }
+.narrow .wide-only { display: none; }
+
+/* header: a pane of glass, only after the title has gone by */
+.header {
+  position: fixed; z-index: 50; inset: 0 0 auto; display: flex; justify-content: center;
+  padding: 0.5rem 1rem 0.6rem; background: rgb(24 17 10 / 0.74);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  color: var(--cream); font: 400 1.6rem / 1.2 var(--display);
+  transform: translateY(-105%); transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.header.show { transform: none; }
+
+/* hero */
+.lantern {
+  position: absolute; inset: 0; z-index: 1;
+  -webkit-mask-image: radial-gradient(circle calc(var(--u) * 400) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
+  mask-image: radial-gradient(circle calc(var(--u) * 400) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
+}
+.lantern img { width: 100%; height: 100%; object-fit: cover; opacity: 0.3; }
+.sky { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.cloud { position: absolute; left: 0; top: 0; will-change: transform; }
+.ring path { fill: none; stroke: var(--ochre); stroke-width: 3; opacity: 0.75; }
+.ring.k1 path { fill: var(--cheese); stroke: #7a4f12; opacity: 0.9; }
+.ring.k2 path { stroke-dasharray: 3 11; stroke-linecap: round; stroke-width: 4; }
+.hero { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.hero h1 {
+  margin: 0; color: var(--cream); font: 400 min(19vw, 29vh) / 0.9 var(--display); text-align: center;
+  text-shadow: 0 0.03em 0 #000, 0 0 0.35em rgb(14 13 11 / 0.9);
+}
+.hero h1 { opacity: 0; transition: opacity 900ms ease; }
+.ready .hero h1 { opacity: 1; }
+.narrow .hero h1 { font-size: min(31vw, 24vh); max-width: 5em; }
+.hint { position: absolute; left: 50%; bottom: 4.5vh; margin-left: -15px; color: var(--cheese); animation: bob 3.2s ease-in-out infinite; }
+.narrow .hint { bottom: 11vh; }
+.hint svg { display: block; }
+.hint-eye { transform-origin: 24px 17px; animation: blink 5.4s linear infinite; }
+@keyframes bob { 50% { transform: translateY(9px); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96.500% { transform: scaleY(0.08); } }
+
+/* villa */
+.villa img {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+.act { color: var(--cream); font: 400 clamp(2.1rem, 4.4vw, 4.4rem) / 1 var(--display); text-align: center; }
+.act span { display: block; color: var(--cheese); font: 600 var(--body) / 1.6 var(--text); }
+.act strong { font-weight: 400; }
+.narrow .act { font-size: 2.6rem; }
+
+/* panels */
+.panel-clip { position: absolute; inset: 0; overflow: hidden; background: var(--paper); }
+.panel-clip img { position: absolute; max-width: none; }
+.dream-disc { position: absolute; inset: 2.5%; border-radius: 50%; overflow: hidden; background: #221509; display: grid; place-items: center; }
+.dream-disc img { width: 86%; animation: roll 40s linear infinite; }
+.ringy path { fill: none; stroke: var(--line); stroke-width: 6; }
+svg.ringy:not([viewBox^='-']) path { fill: var(--box); stroke-width: 4.500; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.wide { visibility: hidden; }
+.open .wide { visibility: inherit; }
+
+/* Sir Rattus: one figure for the whole journey */
+.rat { position: absolute; left: 0; top: 0; z-index: 10; width: 0; height: 0; visibility: hidden; }
+.rat-turn { position: absolute; width: calc(var(--u) * 650); height: calc(var(--u) * 491.5); left: calc(var(--u) * -356.7); top: calc(var(--u) * -467.7 + var(--u) * 10); transform-origin: 54.88% 95.16%; }
+.rat canvas { width: 100%; height: 100%; display: block; }
+.rat-shade { position: absolute; width: calc(var(--u) * 340); left: calc(var(--u) * -170); top: calc(var(--u) * -8); overflow: visible; }
+.rat-glow { position: absolute; width: calc(var(--u) * 900); height: calc(var(--u) * 800); left: calc(var(--u) * -430); top: calc(var(--u) * -640); opacity: 0; background: radial-gradient(closest-side, rgb(244 196 48 / 0.34), rgb(244 196 48 / 0)); }
+.wind { position: absolute; width: 40%; left: -13%; top: 24%; opacity: 0; overflow: visible; }
+.wind path { fill: none; stroke: var(--line); stroke-width: 6; stroke-linecap: round; }
+
+/* the Cat King's eye */
+.cat-lids { --open: 0; }
+.lid { fill: var(--ink); }
+.lid.up { transform: translateY(calc(var(--open) * -470px)); }
+.lid.lo { transform: translateY(calc(var(--open) * 470px)); }
+.cat-glint { position: absolute; inset: 0; background: radial-gradient(circle at 42% 38%, rgb(255 244 200 / 0.5) 0, transparent 4.500%); }
+.end { text-align: center; color: var(--cream); }
+.cat img {
+  -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent);
+  mask-image: radial-gradient(closest-side, #000 82%, transparent);
+}
+.end p { margin: 0 auto 0.7rem; text-wrap: balance; }
+.narrow .end p { max-width: 26ch; margin-bottom: 0.9rem; }
+.again {
+  min-height: 44px; padding: 0.4rem 1.4rem 0.5rem; border: 2px solid var(--cheese); border-radius: 3px 8px 4px 7px;
+  background: transparent; color: var(--cheese); font: inherit; cursor: pointer; transition: background 200ms, color 200ms;
+}
+.again:hover { background: var(--cheese); color: var(--ink); }
+.again:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+/* the words: the box unrolls, then each line slides in behind it */
+.cap {
+  position: absolute; left: 0; top: 0; z-index: 20; margin: 0; padding: 0.62rem 1.15rem 0.72rem; white-space: nowrap;
+  width: max-content; color: var(--line);
+  clip-path: inset(-12% 105% -12% -2%); transition: clip-path 800ms cubic-bezier(0.65, 0, 0.2, 1) 160ms;
+}
+.cap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: -1; }
+.cap path { fill: var(--box); stroke: var(--line); stroke-width: 3.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.row { display: block; overflow: hidden; }
+.row > span {
+  display: block; transform: translateX(-104%);
+  transition: transform 620ms cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 60ms);
+}
+.cap.on { clip-path: inset(-12% -2% -12% -2%); transition-delay: 0ms; }
+.cap.on .row > span { transform: none; transition: transform 800ms cubic-bezier(0.16, 1, 0.3, 1) calc(260ms + var(--i) * 200ms); }
+[data-boil='1'] .row { translate: 0.4px -0.3px; }
+[data-boil='2'] .row { translate: -0.3px 0.4px; }
+
+.still *, .still *::before { animation: none !important; }
+.still .hero h1, .still .header, .still .cap, .still .row > span { transition: none !important; }
+.still .row { translate: none; }

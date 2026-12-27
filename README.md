@@ -1,32 +1,8 @@
-# Rattus Quest (Sir Rattus)
+# Rattus Quest
 
-A scrollytelling experience following **Sir Rattus** on an alchemical quest for the mythical Golden Wheel of Cheese, styled as an Italian Renaissance woodcut comic.
+An illustrated scroll story about Sir Rattus, a small alchemist rat. React, TypeScript, Vite and Lenis; the art is hand-inked style WebP drawings in `public/art`.
 
-Inspired by [Santioni Spirits](https://santionispirits.com/) and *The Alchemist* by Paulo Coelho.
+    npm install
+    npm run dev
 
----
-
-## Tech Stack
-- **Framework:** Vite + React + TypeScript
-- **Styling:** Tailwind CSS (Custom Ink & Parchment Renaissance palette)
-- **Animation:** GSAP + ScrollTrigger
-- **Smooth Scroll:** @studio-freight/lenis
-- **3D & Shaders:** Three.js (Lantern/Candle illumination cursor shader)
-- **State:** Zustand
-
----
-
-## Quickstart
-
-```bash
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-```
-
-See [AUDIT.md](./AUDIT.md) for the motion/design breakdown and [STORY.md](./STORY.md) for the 8-act script.
+The story is in `STORY.md`; how the page moves is in `FLOWS.md`.
