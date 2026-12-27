@@ -1,5 +1,5 @@
 import Lenis from 'lenis';
-import { CAPTIONS, LENGTH, RAT_END, RAT_START, cameraNarrow, cameraWide, clamp, ground, hurries, lerp, ratAt, slope, smooth } from './world';
+import { CAPTIONS, DARK, LENGTH, RAT_END, RAT_START, STOPS, cameraNarrow, cameraWide, clamp, ground, hurries, lerp, ratAt, slope, smooth } from './world';
 
 /* Sir Rattus's drawings share one canvas size and one ground line. */
 const ART = { w: 1640, h: 1240, foot: 1180, body: 900 };
@@ -12,7 +12,9 @@ const LEAD = 130; // how far he ambles on by himself when you stop
 const calmSrc = Array.from({ length: 16 }, (_, i) => `art/calm-${String(i).padStart(2, '0')}.webp`);
 const rushSrc = Array.from({ length: 8 }, (_, i) => `art/rush-${i}.webp`);
 
-type Placed = { el: HTMLElement; x: number; y: number; w: number; h: number; d: number; k: number; on: boolean };
+const polishSrc = ['art/polish-0.webp', 'art/polish-1.webp'];
+
+type Placed = { el: HTMLElement; x: number; y: number; w: number; h: number; d: number; k: number; nx: number; ny: number; on: boolean; late: Element[] };
 type Drift = { el: HTMLElement; x: number; y: number; d: number; sp: number; ph: number; r: number; w: number };
 type Cap = { el: HTMLElement; x: number; y: number; nx: number; ny: number; reach: number; span: [number, number]; w: number; h: number; on: boolean };
 
@@ -37,14 +39,26 @@ export function startJourney(root: HTMLElement): () => void {
   const eye = $('#eye');
   const lids = $('.cat-lids');
   const pupil = $('.cat-glint');
+  const king = $('.king');
+  const thieves = $('.thieves');
+  const gang = $('.gang');
+  const shards = Array.from(root.querySelectorAll<HTMLElement>('[data-shard]')).map((el) => {
+    const [x, y, r] = el.dataset.shard!.split(',').map(Number);
+    return { el, x, y, r };
+  });
+  const snatch = $('.snatch');
+  const wipe = $<HTMLElement>('.wipe');
+  const flask = $('.flask');
+  const home = $('.home');
   const routes = Array.from(root.querySelectorAll<SVGPathElement>('[data-route]')).map((el) => {
     const [a, b] = el.dataset.route!.split(',').map(Number);
     return { el, a, b };
   });
 
   const placed: Placed[] = Array.from(root.querySelectorAll<HTMLElement>('[data-place]')).map((el) => {
-    const [x, y, w, h, d, k] = el.dataset.place!.split(',').map(Number);
-    return { el, x, y, w, h, d, k, on: true };
+    const [x, y, w, h, d, k, nx, ny] = el.dataset.place!.split(',').map(Number);
+    const late = Array.from(el.querySelectorAll('[data-src]'));
+    return { el, x, y, w, h, d, k, nx: nx ?? x + w / 2, ny: ny ?? y + h / 2, on: true, late };
   });
   const drifts: Drift[] = Array.from(root.querySelectorAll<HTMLElement>('[data-drift]')).map((el) => {
     const [x, y, d, sp, ph, r, w] = el.dataset.drift!.split(',').map(Number);
@@ -115,7 +129,7 @@ export function startJourney(root: HTMLElement): () => void {
       im.decode().then(() => bank.set(src, im)).catch(() => undefined).finally(done);
     });
   Promise.all(['art/stand.webp', ...calmSrc].map(load)).then(() => {
-    if (!dead) rushSrc.forEach(load);
+    if (!dead) [...rushSrc, ...polishSrc, 'art/startle.webp'].forEach(load);
   });
 
   let shown = '';
@@ -144,8 +158,9 @@ export function startJourney(root: HTMLElement): () => void {
   calmMedia.addEventListener('change', onMotion);
 
   const again = $('.again');
-  const onAgain = () => (lenis ? lenis.scrollTo(0, { duration: 4 }) : window.scrollTo(0, 0));
+  const onAgain = () => (lenis ? lenis.scrollTo(0, { duration: 2.6 }) : window.scrollTo(0, 0));
   again.addEventListener('click', onAgain);
+  home.addEventListener('click', onAgain);
 
   /* ---------- lantern ---------- */
   let px = 0.5;
@@ -175,6 +190,8 @@ export function startJourney(root: HTMLElement): () => void {
   let boil = 0;
   let boilAt = 0;
   let last = performance.now();
+  let lastBurst = -1;
+  const stops = Object.values(STOPS);
   let raf = 0;
 
   const frame = (now: number) => {
@@ -208,13 +225,18 @@ export function startJourney(root: HTMLElement): () => void {
 
     /* everything pinned to the world */
     for (const p of placed) {
-      const mx = p.x + p.w / 2;
-      const my = p.y + p.h / 2;
+      const mx = narrow ? p.nx : p.x + p.w / 2;
+      const my = narrow ? p.ny : p.y + p.h / 2;
       const d = still ? 1 : p.d;
       const k = narrow ? p.k : 1;
       const X = (mx - cx) * d;
       const Y = (my - cy) * d;
       const on = Math.abs(X) < halfW + (p.w * k) / 2 + 260 && Math.abs(Y) < halfH + (p.h * k) / 2 + 260;
+      // fetch a picture a few screens before it is needed
+      if (p.late.length && Math.abs(X) < p.w / 2 + 3800 && Math.abs(Y) < p.h / 2 + 3000) {
+        for (const el of p.late) el.setAttribute(el.tagName === 'image' ? 'href' : 'src', el.getAttribute('data-src')!);
+        p.late = [];
+      }
       if (on !== p.on) {
         p.on = on;
         p.el.style.visibility = on ? '' : 'hidden';
@@ -252,19 +274,26 @@ export function startJourney(root: HTMLElement): () => void {
     idle = Math.abs(v) > 25 ? 0 : idle + dt;
     if (!walking || still) {
       lead = path >= RAT_END ? 0 : Math.max(0, lead - Math.abs(v) * dt);
-    } else if (idle > 0.35 && path < RAT_END - 260) {
+    } else if (idle > 0.35 && path < RAT_END - 160) {
       lead += clamp((LEAD - lead) * 1.6, 0, 105) * dt;
     } else if (idle === 0) {
       lead = Math.max(0, lead - Math.abs(v) * 0.4 * dt);
     }
+    // never stroll past a place where he has something to do
+    let held = false;
+    for (const [x, from, to] of stops) {
+      if (path <= x) lead = Math.min(lead, x - path);
+      if (s >= from && s <= to) held = true;
+    }
+    if (held) lead = 0;
     const nx = path + lead;
     const dx = nx - ratX;
     ratX = nx;
-    const speed = Math.abs(dx) / dt;
+    const speed = Math.min(Math.abs(dx) / dt, 2600);
     ratSpeed = lerp(ratSpeed, speed, 1 - Math.exp(-dt * 9));
 
     if (quick ? ratSpeed < 380 : ratSpeed > 700) quick = !quick;
-    const wantsRush = (quick || hurries(ratX)) && ratSpeed > 60 && bank.size > 24;
+    const wantsRush = (quick || hurries(ratX)) && ratSpeed > 60 && rushSrc.every((r) => bank.has(r));
     const jumped = Math.abs(dx) > 900;
     if (ratSpeed < 9 || still) {
       if (gait !== 'stand' && ratSpeed < 9) gait = 'stand';
@@ -292,6 +321,8 @@ export function startJourney(root: HTMLElement): () => void {
         // hold his body with the planted foot between drawings, so feet don't skate
         hold = (f % 1) * (CALM_STRIDE / 16) * 0.55;
       } else if (gait === 'rush') src = rushSrc[Math.floor(phase) % 8];
+      else if (s > STOPS.thieves[1] - 40 && s < STOPS.thieves[2] + 80) src = 'art/startle.webp';
+      else if (s > STOPS.glass[1] - 20 && s < STOPS.glass[2] + 20) src = polishSrc[Math.floor((s - STOPS.glass[1]) / 95) % 2 === 0 ? 0 : 1];
       draw(src);
       const gy = ground(ratX);
       const rx = ratX - hold;
@@ -304,7 +335,7 @@ export function startJourney(root: HTMLElement): () => void {
       const behind = (215 - (rx - ART.body * K)) / RAT_W;
       ratTurn.style.clipPath = behind > 0 ? `inset(-20% -20% -20% ${(clamp(behind, 0, 1.2) * 100).toFixed(2)}%)` : 'none';
       shade.style.opacity = behind > 0.35 ? '0' : '1';
-      glow.style.opacity = smooth((ratX - 6100) / 500).toFixed(3);
+      glow.style.opacity = (smooth((ratX - 6500) / 600) * (1 - smooth((ratX - DARK[1] + 100) / 600))).toFixed(3);
       wind.style.opacity = gait === 'rush' && !still ? smooth((ratSpeed - 250) / 400).toFixed(3) : '0';
     }
 
@@ -318,9 +349,40 @@ export function startJourney(root: HTMLElement): () => void {
     eye.classList.toggle('open', (e > 0.25 && e < 0.42) || e > 0.62);
 
     /* the cat's eye opens with the scroll */
-    const open = smooth((s - (LENGTH - 780)) / 620);
+    const open = smooth((s - 11350) / 800);
     lids.style.setProperty('--open', open.toFixed(4));
     if (!still) pupil.style.transform = `translate(${((px - 0.5) * 3).toFixed(2)}%,${((py - 0.5) * 2).toFixed(2)}%)`;
+
+    /* King Barnaby listens, nods, then points the way */
+    const [, k0, k1] = STOPS.king;
+    const kt = (s - k0) / (k1 - k0);
+    const pose = kt < 0.14 ? '0' : kt < 0.36 ? '1' : kt < 0.44 ? '0' : '2';
+    if (king.dataset.pose !== pose) king.dataset.pose = pose;
+
+    /* the wharf rats run through, and the drawing breaks behind them */
+    const [tx0, t0, t1] = STOPS.thieves;
+    const run = (s - (t0 - 420)) / (t1 - t0 + 900);
+    const thiefOn = run > 0 && run < 1;
+    thieves.style.visibility = thiefOn ? 'visible' : 'hidden';
+    if (thiefOn) {
+      const x = tx0 - 2300 + run * 4900;
+      const step = Math.floor(run * 4900 / 95);
+      gang.dataset.step = String(step % 2);
+      gang.style.transform = `translate(calc(var(--u) * ${(x - tx0).toFixed(1)}),calc(var(--u) * ${step % 2 ? -14 : 0}))`;
+    }
+    const burst = smooth((s - t0 - 60) / 420);
+    if (burst !== lastBurst) {
+      lastBurst = burst;
+      for (const h of shards) h.el.style.transform = `translate(calc(var(--u) * ${(h.x * burst).toFixed(2)}),calc(var(--u) * ${(h.y * burst).toFixed(2)})) rotate(${(h.r * burst).toFixed(3)}deg)`;
+    }
+    root.classList.toggle('broken', burst > 0.001);
+    snatch.classList.toggle('pop', s > t0 + 160);
+
+    /* each stroke of the cloth takes some dust with it */
+    const [, g0, g1] = STOPS.glass;
+    const clean = clamp((s - g0 - 60) / (g1 - g0 - 260), 0, 1);
+    wipe.style.strokeDashoffset = String(1 - clean);
+    flask.classList.toggle('shine', clean > 0.96);
 
     /* ---------- words ---------- */
     for (const c of caps) {
@@ -363,5 +425,6 @@ export function startJourney(root: HTMLElement): () => void {
     window.removeEventListener('resize', onResize);
     window.removeEventListener('pointermove', onPointer);
     again.removeEventListener('click', onAgain);
+    home.removeEventListener('click', onAgain);
   };
 }

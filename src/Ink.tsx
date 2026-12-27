@@ -24,6 +24,8 @@ type PlaceProps = {
   h: number;
   /** 1 = fixed to the page, above 1 = nearer the reader, below 1 = farther */
   depth?: number;
+  /** centre on narrow screens, when it differs */
+  narrow?: [number, number];
   /** scale on narrow screens */
   small?: number;
   z?: number;
@@ -33,11 +35,11 @@ type PlaceProps = {
 };
 
 /** Anything pinned to a spot in the world. x,y is the top-left corner. */
-export const Place: React.FC<PlaceProps> = ({ x, y, w, h, depth = 1, small = 1, z = 1, className = '', children, id }) => (
+export const Place: React.FC<PlaceProps> = ({ x, y, w, h, depth = 1, small = 1, z = 1, className = '', children, id, narrow }) => (
   <div
     className={`place ${className}`}
     id={id}
-    data-place={`${x},${y},${w},${h},${depth},${small}`}
+    data-place={`${x},${y},${w},${h},${depth},${small}${narrow ? `,${narrow}` : ''}`}
     style={{ width: u(w), height: u(h), zIndex: z }}
   >
     {children}
@@ -97,7 +99,7 @@ export const Panel: React.FC<PanelProps> = ({ img, crop, ratio = 0.75, lean, see
   return (
     <Place w={w} h={h} {...place}>
       <div className="panel-clip" style={{ clipPath: clip }}>
-        <img src={`art/${img}.webp`} alt="" decoding="async" style={{ width: u(fw), height: u(ih), left: u(-l * fw), top: u(-t * ih) }} />
+        <img data-src={`art/${img}.webp`} alt="" decoding="async" style={{ width: u(fw), height: u(ih), left: u(-l * fw), top: u(-t * ih) }} />
         {children}
       </div>
       <svg className="over" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -112,7 +114,7 @@ export const Panel: React.FC<PanelProps> = ({ img, crop, ratio = 0.75, lean, see
 /** A cut-out drawing with no frame. */
 export const Prop: React.FC<Omit<PlaceProps, 'children'> & { img: string; turn?: number }> = ({ img, turn = 0, ...p }) => (
   <Place {...p}>
-    <img className="fit" src={`art/${img}.webp`} alt="" decoding="async" style={turn ? { transform: `rotate(${turn}deg)` } : undefined} />
+    <img className="fit" data-src={`art/${img}.webp`} alt="" decoding="async" style={turn ? { transform: `rotate(${turn}deg)` } : undefined} />
   </Place>
 );
 

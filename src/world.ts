@@ -1,5 +1,5 @@
 /**
- * The map of Act I. Everything lives in one big drawing measured in "u"
+ * The map of Acts I to III. Everything lives in one big drawing measured in "u"
  * (1000u = one desktop screen height). The camera glides over it; nothing cuts.
  */
 
@@ -19,6 +19,19 @@ export const FLOOR = 5320;
 export const GAP: [number, number] = [1600, 2560];
 export const RAMP: [number, number] = [4080, 5460];
 
+/* Act II */
+export const DESK = 4900;
+export const SEWER = 5700;
+export const DARK: [number, number] = [7018, 9560];
+export const QUILL: [number, number] = [10020, 11240];
+export const CHUTE: [number, number] = [13200, 14660];
+
+/* Act III */
+export const PORT = 5500;
+export const SHOP = 5650;
+export const RISE: [number, number] = [17260, 18260];
+export const FALL: [number, number] = [20500, 21600];
+
 /** Straight slope with softened ends, so he never hits a corner. */
 const ramp = (t: number) => {
   const c = clamp(t, 0, 1);
@@ -32,7 +45,11 @@ const ramp = (t: number) => {
 export const ground = (x: number) =>
   SHELF +
   (CASKS - SHELF) * smooth((x - GAP[0]) / (GAP[1] - GAP[0])) +
-  (FLOOR - CASKS) * ramp((x - RAMP[0]) / (RAMP[1] - RAMP[0]));
+  (FLOOR - CASKS) * ramp((x - RAMP[0]) / (RAMP[1] - RAMP[0])) +
+  (DESK - FLOOR) * ramp((x - QUILL[0]) / (QUILL[1] - QUILL[0])) +
+  (SEWER - DESK) * ramp((x - CHUTE[0]) / (CHUTE[1] - CHUTE[0])) +
+  (PORT - SEWER) * smooth((x - RISE[0]) / (RISE[1] - RISE[0])) +
+  (SHOP - PORT) * smooth((x - FALL[0]) / (FALL[1] - FALL[0]));
 
 export const slope = (x: number) => Math.atan2(ground(x + 30) - ground(x - 30), 60);
 
@@ -45,10 +62,27 @@ export const groundPath = (from: number, to: number, step = 40) => {
 /* ---------- the journey: scroll distance -> camera and rat ---------- */
 
 export const RAT_START = 240;
-export const RAT_END = 7120;
+export const RAT_END = 24650;
 const WALK_FROM = 4650;
-const WALK_TO = WALK_FROM + (RAT_END - RAT_START);
-export const LENGTH = WALK_TO + 1000;
+
+/** Places where he stops: [x, scroll at arrival, scroll at leaving]. */
+export const STOPS = {
+  eye: [7700, 12110, 12950],
+  king: [11780, 16880, 18200],
+  thieves: [19380, 24900, 25560],
+  glass: [23150, 28700, 30100],
+} as const;
+
+const WALK: [number, number][] = [
+  [WALK_FROM, RAT_START],
+  [WALK_FROM + 260, RAT_START + 190],
+];
+for (const [x, arrive, leave] of Object.values(STOPS)) {
+  WALK.push([arrive - 260, x - 190], [arrive, x], [leave, x], [leave + 260, x + 190]);
+}
+WALK.push([31440, RAT_END - 190], [31700, RAT_END]);
+const WALK_TO = 31700;
+export const LENGTH = WALK_TO + 500;
 
 type Key = [s: number, x: number, y: number];
 
@@ -83,7 +117,26 @@ const track = (xs: number[], ys: number[]) => {
   };
 };
 
-export const CAT: [number, number] = [8060, 4960];
+const ratTrack = track(WALK.map((k) => k[0]), WALK.map((k) => k[1]));
+export const ratAt = (s: number) => clamp(ratTrack(s), RAT_START, RAT_END);
+
+export const CAT: [number, number] = [7960, 4650];
+
+/** Moments when the camera leaves him to look at something: [from, in, out, to, x, y]. */
+type Look = [number, number, number, number, number | null, number | null];
+const LOOKS: { wide: Look[]; narrow: Look[] } = {
+  wide: [
+    [11500, 12150, 12900, 13500, 7960, 4900],
+    [27900, 28700, 30000, 30700, 23420, 5290],
+    [31000, 31700, 1e9, 1e9, 24930, 5290],
+  ],
+  narrow: [
+    [11500, 12150, 12900, 13500, 7900, 4900],
+    [16200, 16900, 18200, 18800, 11990, 4560],
+    [27900, 28700, 30000, 30700, 23330, 5330],
+    [31000, 31700, 1e9, 1e9, 24720, 5360],
+  ],
+};
 
 const buildCamera = (narrow: boolean) => {
   const ahead = narrow ? 30 : 210;
@@ -97,14 +150,18 @@ const buildCamera = (narrow: boolean) => {
     [4050, narrow ? 60 : 130, 3560],
     [4300, narrow ? 90 : 190, 3640],
   ];
-  for (let s = WALK_FROM + 250; s <= WALK_TO - 500; s += 160) {
-    const x = RAT_START + (s - WALK_FROM);
-    let g = 0;
-    for (let k = -4; k <= 4; k++) g += ground(x + 60 + k * 70) / 9;
-    keys.push([s, x + ahead, g - lift]);
+  for (let s = WALK_FROM + 250; s <= LENGTH; s += 110) {
+    const rx = ratAt(s);
+    let x = rx + ahead;
+    let y = -lift;
+    for (let k = -4; k <= 4; k++) y += ground(rx + 60 + k * 70) / 9;
+    for (const [a, b, c, d, lx, ly] of narrow ? LOOKS.narrow : LOOKS.wide) {
+      const w = smooth((s - a) / (b - a)) * (d > 1e8 ? 1 : 1 - smooth((s - c) / (d - c)));
+      if (lx !== null) x = lerp(x, lx, w);
+      if (ly !== null) y = lerp(y, ly, w);
+    }
+    keys.push([s, x, y]);
   }
-  keys.push([LENGTH - 150, CAT[0], CAT[1] + 20]);
-  keys.push([LENGTH, CAT[0], CAT[1] + 20]);
   const s = keys.map((k) => k[0]);
   return { x: track(s, keys.map((k) => k[1])), y: track(s, keys.map((k) => k[2])) };
 };
@@ -112,10 +169,13 @@ const buildCamera = (narrow: boolean) => {
 export const cameraWide = buildCamera(false);
 export const cameraNarrow = buildCamera(true);
 
-export const ratAt = (s: number) => RAT_START + clamp(s - WALK_FROM, 0, RAT_END - RAT_START);
-
-/** He hurries down the unrolled map; everywhere else he keeps his own pace. */
-export const hurries = (x: number) => x > RAMP[0] - 40 && x < RAMP[1] + 60;
+/** Where he hurries: down the map, down the drain, and after the thieves. */
+const HURRY = [
+  [RAMP[0] - 40, RAMP[1] + 60],
+  [CHUTE[0] + 60, CHUTE[1] + 80],
+  [STOPS.thieves[0] + 60, 20750],
+];
+export const hurries = (x: number) => HURRY.some(([a, b]) => x > a && x < b);
 
 /* ---------- the words ---------- */
 
@@ -141,5 +201,15 @@ export const CAPTIONS: Caption[] = [
   { id: 'casks', lines: ['The light touched an old map,', 'and the map touched the floor.'], at: [3560, 4080] },
   { id: 'ramp', lines: ['He had meant to read it.', 'He ran it instead.'], at: [4870, 4440] },
   { id: 'floor', lines: ['The drawing ended', 'where the dark began.'], at: [6240, 4600] },
-  { id: 'cat', lines: ['On the other side,', 'something was already awake.'], at: [8060, 4570], narrow: [8060, 4600], reach: 460 },
+  { id: 'cat', lines: ['On the other side,', 'something was already awake.'], at: [8500, 4560], narrow: [7900, 4310], reach: 640, span: [11900, 13500] },
+  { id: 'king', lines: ['King Barnaby no longer hunted.', 'He listened.'], at: [11640, 4200], narrow: [11990, 3960], reach: 620, span: [15900, 18500] },
+  { id: 'go', lines: ['“Go down to the sea,” he said.', '“Water always knows the way.”'], at: [12960, 4330], narrow: [11990, 5090], reach: 1100, span: [17480, 18900] },
+  { id: 'afraid', lines: ['“And if I am afraid?”', '“Then go afraid.”'], at: [14060, 4640], narrow: [13900, 4500], reach: 560, span: [18960, 1e9] },
+  { id: 'sewer', lines: ['Under the city, the water', 'talked the whole way.'], at: [15860, 5110], reach: 560 },
+  { id: 'port', lines: ['The sea smelled of saffron', 'and of other people’s plans.'], at: [18900, 4700], reach: 520, span: [0, 24990] },
+  { id: 'thieves', lines: ['They took his coin,', 'his crumbs and the map.'], at: [20640, 4960], narrow: [20400, 4400], reach: 1000, span: [25420, 27000] },
+  { id: 'page', lines: ['Without the map, the page', 'was only a page.'], at: [21420, 4960], reach: 420, span: [27020, 1e9] },
+  { id: 'shop', lines: ['An old glassblower gave him', 'a cloth, and no explanations.'], at: [22330, 4900], reach: 440 },
+  { id: 'stain', lines: ['Every stain he lifted', 'let a little more light in.'], at: [23990, 4960], narrow: [23330, 5790], reach: 700, span: [29300, 30800] },
+  { id: 'see', lines: ['He had lost the map.', 'He was learning to see.'], at: [24330, 4830], narrow: [24620, 4860], reach: 640, span: [31050, 1e9] },
 ];

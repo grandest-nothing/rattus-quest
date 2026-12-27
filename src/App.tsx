@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { startJourney } from './engine';
 import { Boil, Panel, Place, Prop, hatch, ring, seeded } from './Ink';
-import { CAPTIONS, CASKS, CAT, FLOOR, GAP, RAMP, SHELF, ground, groundPath } from './world';
+import { CAPTIONS, CASKS, CAT, CHUTE, DARK, DESK, FALL, FLOOR, GAP, PORT, QUILL, RAMP, RAT_END, SEWER, SHELF, SHOP, STOPS, ground, groundPath } from './world';
 
 const u = (n: number) => `calc(var(--u) * ${n})`;
 
@@ -120,21 +120,14 @@ const Night: React.FC = () => {
         </svg>
       </Place>
       <Place x={-450} y={800} w={900} h={200} z={3} className="act wide-only">
-        <ActTitle />
+        <h2>The Pantry Cellar</h2>
       </Place>
       <Place x={-340} y={785} w={680} h={260} z={3} className="act narrow-only">
-        <ActTitle />
+        <h2>The Pantry Cellar</h2>
       </Place>
     </>
   );
 };
-
-const ActTitle: React.FC = () => (
-  <>
-    <span>Act I</span>
-    <strong>The Pantry Cellar</strong>
-  </>
-);
 
 const Sleeper: React.FC = () => {
   const bubbles = useMemo(() => [ring(19, 21), ring(12, 22), ring(7, 23)], []);
@@ -252,28 +245,304 @@ const Cellar: React.FC = () => {
       <Panel x={5560} y={FLOOR - 745} w={1560} h={850} z={3} img="floor" crop={[0, 0.17, 1, 0.9]} seed={23} lean={[4, 10, 0, 0, 0, 0, 10, -8]} />
       <Prop img="crumb" x={6010} y={FLOOR + 16} w={130} h={102} z={12} depth={1.06} />
       <Prop img="jar" x={5420} y={FLOOR - 170} w={240} h={270} z={12} depth={1.1} />
-      <Place x={6380} y={3300} w={640} h={3600} z={14}>
+      <Place x={6380} y={3300} w={640} h={3600} z={4}>
         <svg className="over" viewBox="0 0 640 3600" aria-hidden="true"><path d={dark} fill="var(--ink)" /></svg>
       </Place>
-      <Place x={7018} y={3300} w={5000} h={3600} z={14} className="ink" />
     </>
   );
 };
 
-const CatKing: React.FC = () => (
-  <>
-    <Place x={CAT[0] - 520} y={CAT[1] - 390} w={1040} h={780} z={15} small={0.64} className="cat">
-      <img className="fit" src="art/cat.webp" alt="" />
-      <div className="cat-glint" />
-      <svg className="over cat-lids" viewBox="0 0 1120 840" aria-hidden="true">
-        <path className="lid up" d="M-20 -20H1140V430C900 250 260 250 -20 430Z" />
-        <path className="lid lo" d="M-20 860H1140V415C900 610 260 610 -20 415Z" />
+/* ------------------------------------------------ Act II */
+
+const between = (from: number, to: number) => (Math.atan2(ground(to) - ground(from), to - from) * 180) / Math.PI;
+
+const Threshold: React.FC = () => {
+  const out = useMemo(() => hatch(3600, 640, 'left', 29), []);
+  const floor = useMemo(() => {
+    const r = seeded(77);
+    let d = '';
+    for (let x = 60; x < 2900; x += 60 + r() * 90) d += `M${x.toFixed(0)} ${(18 + r() * 26).toFixed(0)}h${(40 + r() * 120).toFixed(0)}`;
+    return d;
+  }, []);
+  const rays = useMemo(
+    () =>
+      [0, 1, 2].map((k) => {
+        const r = seeded(90 + k);
+        let d = '';
+        for (let i = 0; i < 74; i++) {
+          const a = (i / 74) * Math.PI * 2 + (r() - 0.5) * 0.05;
+          if (Math.sin(a) > 0.72) continue; // none under his plinth
+          const from = 290 + r() * 60;
+          const to = 400 + r() * 210;
+          const w = 0.012 + r() * 0.012;
+          d += `M${(Math.cos(a - w) * to).toFixed(0)} ${(Math.sin(a - w) * to).toFixed(0)}L${(Math.cos(a) * from).toFixed(0)} ${(Math.sin(a) * from).toFixed(0)}L${(Math.cos(a + w) * to).toFixed(0)} ${(Math.sin(a + w) * to).toFixed(0)}Z`;
+        }
+        return d;
+      }),
+    [],
+  );
+  const drain = useMemo(() => {
+    const line = (dy: number) => `${groundPath(CHUTE[0] - 40, CHUTE[1] + 20, 30).replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${x} ${(+y + dy).toFixed(1)}`)}`;
+    const flow = [0, 1, 2].map((k) => {
+      const r = seeded(120 + k);
+      let d = '';
+      for (let x = CHUTE[0]; x < CHUTE[1] - 90; x += 34 + r() * 40) {
+        const dy = 34 + r() * 70;
+        const l = 34 + r() * 60;
+        d += `M${x.toFixed(0)} ${(ground(x) + dy).toFixed(0)}L${(x + l).toFixed(0)} ${(ground(x + l) + dy + r() * 6 - 3).toFixed(0)}`;
+      }
+      return d;
+    });
+    const body = `${line(14)}${line(120).replace('M', 'L').split('L').filter(Boolean).reverse().map((p) => `L${p}`).join('')}Z`;
+    return { top: line(14), low: line(120), body, flow };
+  }, []);
+  const ripples = useMemo(
+    () =>
+      [0, 1, 2].map((k) => {
+        const r = seeded(140 + k);
+        let d = '';
+        for (let i = 0; i < 46; i++) {
+          const x = r() * 2480;
+          const y = 14 + r() * 190;
+          const l = 30 + r() * 90;
+          d += `M${x.toFixed(0)} ${y.toFixed(0)}q${(l / 2).toFixed(0)} ${(-8 - r() * 5).toFixed(0)} ${l.toFixed(0)} 0`;
+        }
+        return d;
+      }),
+    [],
+  );
+  const mid = (QUILL[0] + QUILL[1]) / 2;
+  const qy = (ground(QUILL[0]) + ground(QUILL[1])) / 2;
+  const cy0 = ground(CHUTE[0]) - 60;
+  const ch = SEWER - DESK + 260;
+  return (
+    <>
+      {/* the dark on the far side of the wall */}
+      <Place x={DARK[0]} y={3300} w={DARK[1] - DARK[0]} h={3600} z={4} className="ink" />
+      <Place x={DARK[1] - 2} y={3300} w={640} h={3600} z={4}>
+        <svg className="over" viewBox="0 0 640 3600" aria-hidden="true"><path d={out} transform="translate(640 0) scale(-1 1)" fill="var(--ink)" /></svg>
+      </Place>
+      <Place x={6900} y={FLOOR - 4} w={3000} h={70} z={5}>
+        <svg className="over" viewBox="0 0 3000 70" aria-hidden="true"><path d={floor} stroke="#6d4d2a" strokeWidth="4" strokeLinecap="round" /></svg>
+      </Place>
+      <Place x={CAT[0] - 400} y={CAT[1] - 300} w={800} h={600} z={5} small={0.86} narrow={[CAT[0] - 60, CAT[1] + 20]} className="cat">
+        <img className="fit" data-src="art/cat.webp" alt="" />
+        <div className="cat-glint" />
+        <svg className="over cat-lids" viewBox="0 0 1120 840" aria-hidden="true">
+          <path className="lid up" d="M-20 -20H1140V430C900 250 260 250 -20 430Z" />
+          <path className="lid lo" d="M-20 860H1140V415C900 610 260 610 -20 415Z" />
+        </svg>
+      </Place>
+      <Place x={8560} y={4660} w={1000} h={200} z={6} narrow={[8900, 4640]} className="act">
+        <h2>The Cat King&rsquo;s Threshold</h2>
+      </Place>
+
+      {/* up a fallen quill to the scribe's desk */}
+      <Place x={mid - 720} y={qy - 79 + 12} w={1440} h={158} z={5}>
+        <img className="fit" data-src="art/quill.webp" alt="" style={{ transform: `rotate(${between(QUILL[0], QUILL[1])}deg)`, transformOrigin: '50% 50%' }} />
+      </Place>
+      <Prop img="inkwell" x={10060} y={FLOOR + 40} w={190} h={256} z={12} depth={1.08} />
+
+      {/* the scriptorium and its king */}
+      <Panel x={11200} y={DESK - 826} w={1900} h={912} z={3} img="hall" crop={[0, 0.14, 1, 0.78]} seed={31} lean={[4, -8, -6, 10, 8, -6, -10, 4]} />
+      <Place x={12330} y={4230} w={10} h={10} z={4} narrow={[12150, 4370]}>
+        <svg className="over" viewBox="-5 -5 10 10" aria-hidden="true"><g fill="var(--line)"><Boil paths={rays} /></g></svg>
+      </Place>
+      <Place x={12040} y={DESK - 852} w={560} h={877} z={6} narrow={[12150, DESK - 326]} small={0.8} className="king">
+        <img className="fit p0" data-src="art/king.webp" alt="" />
+        <img className="fit p1" data-src="art/king-nod.webp" alt="" />
+        <img className="fit p2" data-src="art/king-point.webp" alt="" />
+      </Place>
+      <Prop img="book" x={11150} y={DESK - 330} w={170} h={393} z={12} depth={1.04} />
+
+      {/* down the drain, with the water */}
+      <Place x={CHUTE[0] - 60} y={cy0} w={CHUTE[1] - CHUTE[0] + 100} h={ch} z={2}>
+        <svg className="over water" viewBox={`${CHUTE[0] - 60} ${cy0} ${CHUTE[1] - CHUTE[0] + 100} ${ch}`} aria-hidden="true">
+          <path d={drain.body} style={{ fill: '#c98a35', stroke: 'none' }} />
+          <Boil paths={drain.flow} />
+          <path d={drain.top} style={{ stroke: 'var(--line)', strokeWidth: 12 }} />
+          <path d={drain.low} style={{ stroke: 'var(--line)', strokeWidth: 9 }} />
+        </svg>
+      </Place>
+      <Panel x={14600} y={SEWER - 612} w={2600} h={966} z={3} img="sewer" ratio={0.375} crop={[0, 0, 1, 0.99]} seed={37} lean={[6, 10, -4, -6, 6, 4, -4, -8]} />
+      <Place x={14660} y={SEWER + 165} w={2480} h={200} z={4}>
+        <svg className="over water" viewBox="0 0 2480 200" aria-hidden="true"><Boil paths={ripples} /></svg>
+      </Place>
+    </>
+  );
+};
+
+/* ------------------------------------------------ Act III */
+
+const HARBOUR = { x: 18350, y: PORT - 834, w: 1900, h: 876 };
+
+/** The harbour panel, already cut into the pieces it will break into. */
+const Harbour: React.FC = () => {
+  const { x, y, w, h } = HARBOUR;
+  const pieces = useMemo(() => {
+    const r = seeded(43);
+    const c = [w * 0.56, h * 0.46];
+    const edge = [[4, 8], [w * 0.27, 2], [w * 0.52, 6], [w * 0.8, -4], [w - 6, 4], [w + 4, h * 0.5], [w - 4, h - 6], [w * 0.7, h], [w * 0.44, h - 4], [w * 0.18, h + 2], [8, h - 8], [-4, h * 0.42]];
+    const ring = edge.map(([ex, ey]) => {
+      const t = 0.34 + r() * 0.24;
+      return [c[0] + (ex - c[0]) * t, c[1] + (ey - c[1]) * t];
+    });
+    const polys: number[][][] = [];
+    edge.forEach((_, i) => {
+      const j = (i + 1) % edge.length;
+      polys.push([ring[i], edge[i], edge[j], ring[j]]);
+      if (i % 2 === 0) polys.push([c, ring[i], ring[j], ring[(i + 2) % edge.length]]);
+    });
+    return polys.map((p) => {
+      const mx = p.reduce((a, q) => a + q[0], 0) / p.length;
+      const my = p.reduce((a, q) => a + q[1], 0) / p.length;
+      const dx = mx - c[0];
+      const dy = my - c[1];
+      const low = my > h * 0.62;
+      return {
+        clip: `polygon(${p.map((q) => `${((q[0] / w) * 100).toFixed(2)}% ${((q[1] / h) * 100).toFixed(2)}%`).join(',')})`,
+        line: `M${p.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L')}Z`,
+        move: [dx * 0.13 + (r() - 0.5) * 26, dy * (low ? 0.08 : 0.2) + (r() - 0.5) * 20, (r() - 0.5) * (low ? 3 : 11)],
+        origin: `${((mx / w) * 100).toFixed(1)}% ${((my / h) * 100).toFixed(1)}%`,
+      };
+    });
+  }, [w, h]);
+  const ih = w * 0.75;
+  return (
+    <Place x={x} y={y} w={w} h={h} z={3}>
+      {pieces.map((p, i) => (
+        <div className="shard" key={i} data-shard={p.move.map((n) => n.toFixed(2)).join(',')} style={{ transformOrigin: p.origin }}>
+          <div className="panel-clip" style={{ clipPath: p.clip }}>
+            <img data-src="art/harbour.webp" alt="" style={{ width: u(w), height: u(ih), left: 0, top: u(-0.2 * ih) }} />
+          </div>
+          <svg className="over" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><path className="crack" d={p.line} /></svg>
+        </div>
+      ))}
+      <svg className="over whole" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+        <path d={`M4 8L${w * 0.52} 6L${w - 6} 4L${w + 4} ${h * 0.5}L${w - 4} ${h - 6}L${w * 0.44} ${h - 4}L8 ${h - 8}L-4 ${h * 0.42}Z`} />
       </svg>
     </Place>
-    <Place x={CAT[0] - 350} y={CAT[1] + 335} w={700} h={190} z={16} className="end">
-      <p>Act II, The Cat King&rsquo;s Threshold, is being drawn.</p>
-      <button className="again" type="button">Walk it again</button>
-    </Place>
+  );
+};
+
+const Port: React.FC = () => {
+  /* the route comes apart once the map is gone */
+  const lost = useMemo(() => {
+    const r = seeded(61);
+    let d = '';
+    for (let x = 20320; x < 21640; x += 46 + ((x - 20320) / 1320) * 80) {
+      const t = (x - 20320) / 1320;
+      const a = (r() - 0.5) * 3 * t;
+      const y = ground(x) + 10 + (r() - 0.35) * 130 * t;
+      const l = 15 * (1 - t * 0.5);
+      d += `M${(x - Math.cos(a) * l).toFixed(0)} ${(y - Math.sin(a) * l).toFixed(0)}L${(x + Math.cos(a) * l).toFixed(0)} ${(y + Math.sin(a) * l).toFixed(0)}`;
+    }
+    return d;
+  }, []);
+  const gx = STOPS.glass[0];
+  const salt = useMemo(() => {
+    const r = seeded(83);
+    let d = '';
+    for (let x = 0; x < 2400; x += 70 + r() * 90) {
+      const y = 16 + r() * 60;
+      d += `M${x.toFixed(0)} ${y.toFixed(0)}l${(30 + r() * 60).toFixed(0)} ${(r() * 12 - 6).toFixed(0)}l${(14 + r() * 30).toFixed(0)} ${(r() * 24).toFixed(0)}`;
+    }
+    return d;
+  }, []);
+  const sun = useMemo(() => ring(230, 71, 0.02), []);
+  const beams = useMemo(
+    () =>
+      [0, 1, 2].map((v) => {
+        let d = '';
+        for (let i = 0; i < 28; i++) {
+          const a = (i / 28) * Math.PI * 2 + Math.sin(i * 7 + v * 2) * 0.012;
+          const b = (i % 2 ? 318 : 352) + Math.sin(i * 5 + v) * 9;
+          d += `M${(Math.cos(a) * 268).toFixed(1)} ${(Math.sin(a) * 268).toFixed(1)}L${(Math.cos(a) * b).toFixed(1)} ${(Math.sin(a) * b).toFixed(1)}`;
+        }
+        // shade strokes along the lower right edge
+        for (let i = 0; i < 17; i++) {
+          const a = -0.35 + i * 0.13;
+          const q = 212 + Math.sin(i * 3 + v) * 4;
+          const n = q - 26 - 44 * Math.sin((i / 16) * Math.PI);
+          d += `M${(Math.cos(a) * q).toFixed(1)} ${(Math.sin(a) * q).toFixed(1)}L${(Math.cos(a - 0.1) * n).toFixed(1)} ${(Math.sin(a - 0.1) * n).toFixed(1)}`;
+        }
+        return d;
+      }),
+    [],
+  );
+  return (
+    <>
+      <Route from={17180} to={HARBOUR.x + 30} />
+      <Place x={17270} y={4870} w={1000} h={260} z={6} narrow={[17760, 4800]} className="act on-paper">
+        <h2>The Port of Barter and Broken Glass</h2>
+      </Place>
+      <Harbour />
+      <Prop img="crate" x={18290} y={PORT - 40} w={250} h={236} z={12} depth={1.08} />
+      <Prop img="rope" x={19680} y={PORT + 30} w={200} h={159} z={12} depth={1.06} />
+      <Place x={STOPS.thieves[0] - 640} y={PORT - 420} w={1280} h={440} z={11} className="thieves">
+        <div className="gang">
+          <img className="fit p0" data-src="art/thieves.webp" alt="" />
+          <img className="fit p1" data-src="art/thieves-b.webp" alt="" />
+        </div>
+      </Place>
+      <Place x={19900} y={4735} w={440} h={330} z={7} narrow={[20250, 4640]} small={0.9}>
+        <div className="snatch">
+          <Snatch />
+        </div>
+      </Place>
+
+      <Place x={20300} y={PORT - 60} w={1360} h={330} z={2}>
+        <svg className="over" viewBox={`20300 ${PORT - 60} 1360 330`} aria-hidden="true"><path d={lost} stroke="var(--line)" strokeWidth="7" strokeLinecap="round" /></svg>
+      </Place>
+      <Prop img="vial" x={20560} y={PORT + 60} w={170} h={176} z={12} depth={1.05} />
+      <Prop img="saffron" x={21120} y={SHOP + 40} w={230} h={189} z={12} depth={1.07} />
+      <Prop img="flagon" x={20900} y={SHOP - 170} w={150} h={99} z={2} turn={-9} />
+
+      <Panel x={FALL[1] + 80} y={SHOP - 729} w={1240} h={765} z={3} img="shop" crop={[0, 0, 1, 0.822]} seed={47} lean={[-6, 10, 8, -8, -4, 6, 8, -4]} />
+
+      {/* the glass he is given to clean */}
+      <Place x={gx + 128} y={SHOP - 742} w={456} h={763} z={9} className="flask">
+        <svg className="over" viewBox="0 0 620 1038" aria-hidden="true">
+          <defs>
+            <mask id="dust" maskUnits="userSpaceOnUse" x="-40" y="-40" width="700" height="1120">
+              <rect x="-40" y="-40" width="700" height="1120" fill="#fff" />
+              <path className="wipe" d="M40 800L560 740L20 670L600 590L10 520L600 440L60 370L540 310L170 250L430 190L190 130L430 80L190 20" pathLength={1} fill="none" stroke="#000" strokeWidth="130" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 1.2" strokeDashoffset="1" />
+            </mask>
+          </defs>
+          <image data-src="art/flask.webp" width="620" height="1038" />
+          <image data-src="art/flask-dusty.webp" width="620" height="1038" mask="url(#dust)" />
+          <g className="spark" stroke="var(--line)" strokeWidth="7" strokeLinecap="round">
+            <Boil paths={['M660 250l60 -34M676 330h70M640 170l44 -56M-40 250l-60 -34M-56 330h-70', 'M664 244l66 -30M680 334l64 6M644 164l36 -60M-44 244l-62 -28M-60 336l-62 6', 'M656 254l58 -40M672 326l72 -6M636 174l50 -50M-36 256l-60 -38M-52 326l-72 -4']} />
+          </g>
+        </svg>
+      </Place>
+      <Prop img="cork" x={gx - 420} y={SHOP + 30} w={84} h={64} z={12} depth={1.05} />
+
+      {/* out onto the salt */}
+      <Place x={23900} y={SHOP} w={2400} h={120} z={2}>
+        <svg className="over" viewBox="0 0 2400 120" aria-hidden="true"><path d={salt} stroke="var(--line)" strokeWidth="4" fill="none" strokeLinecap="round" opacity="0.6" /></svg>
+      </Place>
+      <Place x={25030} y={SHOP - 695} w={480} h={480} z={2} narrow={[24930, SHOP - 520]} small={0.75}>
+        <svg className="over sun" viewBox="-240 -240 480 480" aria-hidden="true"><Boil paths={sun} /><g className="beams"><Boil paths={beams} /></g></svg>
+      </Place>
+      <Place x={RAT_END + 250} y={SHOP - 60} w={760} h={220} z={16} narrow={[RAT_END + 70, SHOP + 185]} className="end">
+        <p>Act IV, The Waste of Salt, is being drawn.</p>
+        <button className="again" type="button">Walk it again</button>
+      </Place>
+    </>
+  );
+};
+
+const Snatch: React.FC = () => (
+  <>
+    <div className="panel-clip" style={{ clipPath: 'polygon(1% 4%, 98% 0, 100% 96%, 3% 99%)' }}>
+      <img data-src="art/snatch.webp" alt="" style={{ width: '100%', height: '100%', left: 0, top: 0 }} />
+    </div>
+    <svg className="over" viewBox="0 0 440 330" aria-hidden="true">
+      <g fill="none" stroke="var(--line)" strokeWidth="6" strokeLinejoin="round">
+        <Boil paths={['M4 13L220 8L431 0L440 317L230 322L13 327Z', 'M6 11L215 4L433 2L438 319L225 326L11 325Z', 'M3 15L225 9L430 1L441 315L235 320L15 328Z']} />
+      </g>
+    </svg>
   </>
 );
 
@@ -323,7 +592,7 @@ export const App: React.FC = () => {
   useLayoutEffect(() => startJourney(root.current!), []);
   return (
     <div className="quest" ref={root}>
-      <header className="header"><span>Rattus Quest</span></header>
+      <header className="header"><button className="home" type="button" aria-label="Rattus Quest, back to the top">Rattus Quest</button></header>
       <main className="track">
         <div className="view">
           <div className="stage">
@@ -332,7 +601,8 @@ export const App: React.FC = () => {
             <Sleeper />
             <Cellar />
             <Rat />
-            <CatKing />
+            <Threshold />
+            <Port />
             <Words />
           </div>
         </div>
