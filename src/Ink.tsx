@@ -97,7 +97,7 @@ export const Panel: React.FC<PanelProps> = ({ img, crop, ratio = 0.75, lean, see
   return (
     <Place w={w} h={h} {...place}>
       <div className="panel-clip" style={{ clipPath: clip }}>
-        <img src={`/art/${img}.webp`} alt="" decoding="async" style={{ width: u(fw), height: u(ih), left: u(-l * fw), top: u(-t * ih) }} />
+        <img src={`art/${img}.webp`} alt="" decoding="async" style={{ width: u(fw), height: u(ih), left: u(-l * fw), top: u(-t * ih) }} />
         {children}
       </div>
       <svg className="over" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -112,7 +112,7 @@ export const Panel: React.FC<PanelProps> = ({ img, crop, ratio = 0.75, lean, see
 /** A cut-out drawing with no frame. */
 export const Prop: React.FC<Omit<PlaceProps, 'children'> & { img: string; turn?: number }> = ({ img, turn = 0, ...p }) => (
   <Place {...p}>
-    <img className="fit" src={`/art/${img}.webp`} alt="" decoding="async" style={turn ? { transform: `rotate(${turn}deg)` } : undefined} />
+    <img className="fit" src={`art/${img}.webp`} alt="" decoding="async" style={turn ? { transform: `rotate(${turn}deg)` } : undefined} />
   </Place>
 );
 

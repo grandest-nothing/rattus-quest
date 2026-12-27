@@ -33,7 +33,7 @@ const CIRCLES: number[][] = [
 const Hero: React.FC = () => (
   <>
     <div className="lantern" aria-hidden="true">
-      <img src="/art/map.webp" alt="" />
+      <img src="art/map.webp" alt="" />
     </div>
     <div className="sky" aria-hidden="true">
       {CIRCLES.map(([x, y, r, d, sp, kind], i) => (
@@ -52,7 +52,7 @@ const Hero: React.FC = () => (
         <img
           key={i}
           className="cloud"
-          src={`/art/cheese-${n}.webp`}
+          src={`art/cheese-${n}.webp`}
           alt=""
           data-drift={`${x},${y},${d},${sp},${i * 2.1 + 1},${r},${w}`}
           style={{ width: u(w), opacity: 0.55 + d * 0.6 }}
@@ -104,7 +104,7 @@ const Night: React.FC = () => {
         </svg>
       </Place>
       <Place x={-850} y={820} w={1700} h={957} z={2} small={0.74} className="villa">
-        <img className="fit" src="/art/villa.webp" alt="" />
+        <img className="fit" src="art/villa.webp" alt="" />
       </Place>
       {/* lamplight falls from the grate and leads down into the cellar */}
       <Place x={-360} y={1690} w={760} h={960} z={1} className="beam">
@@ -164,8 +164,8 @@ const Sleeper: React.FC = () => {
             <clipPath id="strip"><path d="M8 34L806 6L792 274L26 292Z" /></clipPath>
           </defs>
           <g clipPath="url(#strip)">
-            <image className="shut" href="/art/shut.webp" x="-5" y="-60" width="830" height="426" />
-            <image className="wide" href="/art/eye.webp" x="-5" y="-60" width="830" height="426" />
+            <image className="shut" href="art/shut.webp" x="-5" y="-60" width="830" height="426" />
+            <image className="wide" href="art/eye.webp" x="-5" y="-60" width="830" height="426" />
           </g>
           <g fill="none" stroke="var(--line)" strokeWidth="6" strokeLinejoin="round">
             <Boil paths={['M8 34L400 22L806 6L798 140L792 274L420 285L26 292L15 160Z', 'M10 32L390 18L804 8L801 144L791 276L410 282L24 290L19 150Z', 'M7 35L410 20L807 5L796 136L794 273L430 287L27 293L14 166Z']} />
@@ -178,7 +178,7 @@ const Sleeper: React.FC = () => {
 
 const Dream: React.FC = () => (
   <>
-    <div className="dream-disc"><img src="/art/wheel.webp" alt="" /></div>
+    <div className="dream-disc"><img src="art/wheel.webp" alt="" /></div>
     <svg className="over ringy" viewBox="-200 -200 400 400" aria-hidden="true"><Boil paths={ring(192, 31, 0.03)} /></svg>
   </>
 );
@@ -235,7 +235,7 @@ const Cellar: React.FC = () => {
             </linearGradient>
           </defs>
           <g transform={`translate(60 0) skewY(${(Math.atan2(RAMP_H, RAMP_W) * 180) / Math.PI})`}>
-            <image href="/art/map.webp" x="0" y="0" width={RAMP_W} height="520" preserveAspectRatio="xMidYMid slice" />
+            <image href="art/map.webp" x="0" y="0" width={RAMP_W} height="520" preserveAspectRatio="xMidYMid slice" />
             <g fill="none" stroke="var(--line)" strokeWidth="6" strokeLinejoin="round">
               <Boil paths={[0, 1, 2].map((k) => { const r = seeded(50 + k); let t = 'M0 0'; let b = ''; for (let i = 1; i <= 14; i++) { t += `L${(i * RAMP_W) / 14} ${(r() * 9 - 4).toFixed(1)}`; b += `L${RAMP_W - ((i - 1) * RAMP_W) / 14} ${(520 + r() * 9 - 4).toFixed(1)}`; } return `${t}${b}L0 520Z`; })} />
             </g>
@@ -263,7 +263,7 @@ const Cellar: React.FC = () => {
 const CatKing: React.FC = () => (
   <>
     <Place x={CAT[0] - 520} y={CAT[1] - 390} w={1040} h={780} z={15} small={0.64} className="cat">
-      <img className="fit" src="/art/cat.webp" alt="" />
+      <img className="fit" src="art/cat.webp" alt="" />
       <div className="cat-glint" />
       <svg className="over cat-lids" viewBox="0 0 1120 840" aria-hidden="true">
         <path className="lid up" d="M-20 -20H1140V430C900 250 260 250 -20 430Z" />

@@ -9,8 +9,8 @@ const CALM_STRIDE = 543 * K; // ground covered by one full calm cycle (two steps
 const RUSH_STRIDE = 900 * K;
 const LEAD = 130; // how far he ambles on by himself when you stop
 
-const calmSrc = Array.from({ length: 16 }, (_, i) => `/art/calm-${String(i).padStart(2, '0')}.webp`);
-const rushSrc = Array.from({ length: 8 }, (_, i) => `/art/rush-${i}.webp`);
+const calmSrc = Array.from({ length: 16 }, (_, i) => `art/calm-${String(i).padStart(2, '0')}.webp`);
+const rushSrc = Array.from({ length: 8 }, (_, i) => `art/rush-${i}.webp`);
 
 type Placed = { el: HTMLElement; x: number; y: number; w: number; h: number; d: number; k: number; on: boolean };
 type Drift = { el: HTMLElement; x: number; y: number; d: number; sp: number; ph: number; r: number; w: number };
@@ -114,7 +114,7 @@ export function startJourney(root: HTMLElement): () => void {
       im.src = src;
       im.decode().then(() => bank.set(src, im)).catch(() => undefined).finally(done);
     });
-  Promise.all(['/art/stand.webp', ...calmSrc].map(load)).then(() => {
+  Promise.all(['art/stand.webp', ...calmSrc].map(load)).then(() => {
     if (!dead) rushSrc.forEach(load);
   });
 
@@ -284,7 +284,7 @@ export function startJourney(root: HTMLElement): () => void {
     const ratOn = Math.abs(ratX - cx) < halfW + 500 && Math.abs(ground(ratX) - cy) < halfH + 600;
     rat.style.visibility = ratOn && path > RAT_START ? 'visible' : 'hidden';
     if (ratOn) {
-      let src = '/art/stand.webp';
+      let src = 'art/stand.webp';
       let hold = 0;
       if (gait === 'calm') {
         const f = phase * 2;
