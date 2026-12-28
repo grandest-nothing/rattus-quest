@@ -59,7 +59,7 @@ Rules
 - When scrolling stops he ambles on a little by himself, then stands and breathes.
 - He rushes on the map, down the drain and after the thieves, or anywhere if the reader scrolls fast. Pace changes only as a foot lands.
 - Captions unroll from the left, then lines slide in 0.2 s apart. They reverse on leaving.
-- In the well and the forge the words play as a list (`src/dialogue.ts`): each line opens in turn, stays long enough to read, and none is skipped, even on a fast scroll. Scrolling back plays them in reverse.
+- In the well, the forge and the Voice of the Wind the words play as a list (`src/dialogue.ts`): each line opens in turn, stays long enough to read, and none is skipped, even on a fast scroll. Scrolling back plays them in reverse.
 - The two guards fade out as their flight ends (`src/fadeGuards.ts`).
 - At a stop (`STOPS` in `world.ts`) he holds his place while the scene plays with the scroll.
 - The header is a drop hanging from the top edge. It greets as a pill for two seconds, then closes. Hover, tap or focus opens it; pressing the open pill returns to the top.

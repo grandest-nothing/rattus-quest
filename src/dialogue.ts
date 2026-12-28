@@ -1,15 +1,25 @@
-import { CAPTIONS } from './world';
+import { CAPTIONS, cameraWide, LENGTH } from './world';
 
 /*
-  The well and the forge: their words play as a list. Each line opens in turn, stays long enough to be read,
-  rolls up, and only then does the next one open. Nothing is skipped, even on a fast scroll,
-  and scrolling back plays the lines in reverse.
+  The well, the forge and the Voice of the Wind: their words play as a list. Each line opens in turn,
+  stays long enough to be read, rolls up, and only then does the next one open. Nothing is skipped,
+  even on a fast scroll, and scrolling back plays the lines in reverse.
 */
 type Scene = { ids: string[]; starts: number[]; end: number };
+
+/** First scroll distance at which the camera has come within `lead` of a caption's place. */
+const reached = (x: number, lead: number, from: number) => {
+  for (let s = from; s < LENGTH; s += 10) if (cameraWide.x(s) >= x - lead) return s;
+  return LENGTH;
+};
+
+const LOUD = Math.min(reached(45900, 560, 58000), 63400);
+const THIN = Math.min(reached(44880, 560, 58000), LOUD - 300);
 
 const SCENES: Scene[] = [
   { ids: ['menta', 'water', 'season', 'well', 'thirsty'], starts: [43600, 44700, 45500, 46250, 46950], end: 48300 },
   { ids: ['ask', 'tell', 'put', 'kept', 'up'], starts: [54250, 55050, 55750, 56350, 57100], end: 58300 },
+  { ids: ['thin', 'loud', 'halt', 'told'], starts: [THIN, LOUD, 63700, 64750], end: 66400 },
 ];
 
 const OPEN_MS = 1500; // the box unrolls and the lines slide in
