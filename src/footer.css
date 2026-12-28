@@ -66,99 +66,171 @@
   font-size: clamp(15px, 2vw, 20px);
   margin: 0.5em 0 0;
   min-height: 1.4em;
+  max-width: 90vw;
   opacity: 0.85;
 }
 
+/* the wheel: rays turn and float, the cheese stays, ten slices lie over the cheese only */
 .fx-wheel {
   position: relative;
   z-index: 1;
   flex: none;
-  width: min(50vh, 86vw);
+  width: min(44vh, 80vw);
   aspect-ratio: 1;
 }
-.fx-cut {
+.fx-aura {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.4s;
+  animation: fx-bob 8s ease-in-out infinite alternate;
 }
-.fx-cut:hover,
-.fx-cut:focus-within {
-  transform: translate(calc(var(--cx) * 3%), calc(var(--cy) * 3%));
+.fx-aura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: fx-spin 140s linear infinite;
+  -webkit-mask-image: radial-gradient(closest-side, transparent 85%, #000 87%);
+  mask-image: radial-gradient(closest-side, transparent 85%, #000 87%);
 }
-.fx-slice {
+@keyframes fx-bob {
+  from {
+    transform: translateY(-2.2%);
+  }
+  to {
+    transform: translateY(2.2%);
+  }
+}
+@keyframes fx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.fx-cheese {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 87.2%);
+  mask-image: radial-gradient(closest-side, #000 86%, transparent 87.2%);
+}
+.fx-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.fx-lines line {
+  stroke: rgba(30, 19, 11, 0.78);
+  stroke-width: 0.5;
+  stroke-linecap: round;
+}
+.fx-hole {
+  fill: #0e0d0b;
+  stroke: rgba(242, 235, 217, 0.4);
+  stroke-width: 0.35;
+  stroke-dasharray: 1.2 1.2;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.fx-hole.on {
+  opacity: 0.94;
+}
+.fx-hit {
   position: absolute;
   inset: 0;
   padding: 0;
   border: 0;
-  background: none;
+  background: transparent;
   cursor: pointer;
-  pointer-events: auto;
   outline: none;
+  transition: background 0.25s;
   -webkit-tap-highlight-color: transparent;
 }
-.fx-slice img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.fx-hit:hover,
+.fx-hit:focus-visible {
+  background: rgba(255, 232, 160, 0.2);
+}
+.fx-hit.sel {
   pointer-events: none;
-  transition: filter 0.3s;
-}
-.fx-cut:hover .fx-slice img,
-.fx-slice:focus-visible img {
-  filter: brightness(1.08) saturate(1.1);
-}
-.fx-label {
-  position: absolute;
-  width: 26%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  font-family: 'EB Garamond', serif;
-  line-height: 1.05;
-  color: #1e130b;
-  text-shadow: 0 0 4px #f7ecc9, 0 0 2px #f7ecc9, 0 0 6px #f7ecc9;
-}
-.fx-label b {
-  display: block;
-  font-size: clamp(11px, 1.5vw, 15px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.fx-label i {
-  display: block;
-  font-style: normal;
-  font-size: clamp(9px, 1.2vw, 12.5px);
-}
-.fx-cut.gone {
-  opacity: 0;
-  transform: none;
-}
-.fx-cut.gone .fx-slice {
-  pointer-events: none;
-}
-.fx-rim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0.55;
+  background: transparent;
 }
 
-/* a slice that has flown to the corner */
+/* names around the wheel; the meaning shows once a slice is chosen */
+.fx-name {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  max-width: 10em;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  color: #f2ebd9;
+  font-family: 'EB Garamond', serif;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 0 6px #000, 0 1px 3px #000;
+  cursor: pointer;
+  transition: color 0.25s;
+  -webkit-tap-highlight-color: transparent;
+}
+.fx-name b {
+  display: block;
+  font-size: clamp(14px, 1.7vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.fx-name i {
+  display: none;
+  margin-top: 2px;
+  font-family: 'Almendra', serif;
+  font-style: normal;
+  font-size: clamp(12px, 1.25vw, 15px);
+  color: #f2ebd9;
+}
+.fx-name:hover,
+.fx-name:focus-visible {
+  color: #f4c430;
+  outline: none;
+}
+.fx-name.on {
+  color: #f4c430;
+}
+.fx-name.on i {
+  display: block;
+}
+
+/* slices that have flown to the corner */
 .fx-piece {
   position: absolute;
-  z-index: 3;
   pointer-events: none;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
 }
-.fx-piece .fx-slice {
+.fx-piece img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: auto;
   cursor: grab;
   touch-action: none;
 }
-.fx-piece.held .fx-slice {
+.fx-piece.held img {
   cursor: grabbing;
+}
+.fx-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  font-family: 'EB Garamond', serif;
+  font-weight: 700;
+  color: #1e130b;
+  text-shadow: 0 0 5px #f7ecc9, 0 0 3px #f7ecc9;
+  white-space: nowrap;
 }
 
 /* Meet the Creator: bottom-left corner */
@@ -191,11 +263,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-bit {
+  .fx-bit,
+  .fx-aura,
+  .fx-aura img {
     animation: none;
   }
-  .fx-cut,
-  .fx-slice img,
+  .fx-hole,
+  .fx-hit,
+  .fx-name,
   .fx-creator a {
     transition: none;
   }
