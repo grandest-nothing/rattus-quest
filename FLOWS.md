@@ -33,7 +33,7 @@ One drawing, one camera, one rat. Nothing cuts and nothing is pinned scene by sc
 | 40000-40600 | The fig tree, the first green thing | leaps off |
 | 40800-42600 | Down a root into the dark | climbs down, lamp glow |
 | 42600-44000 | The well, still undrawn; the pointer's lantern finds its colour | calm |
-| 44000-47200 | Menta; colour floods in, paws inset, lilies open one by one | stops, offers a paw |
+| 44000-47200 | Guinneli; colour floods in, paws inset, lilies open one by one | stops, offers a paw |
 | 49200-50400 | A green bank | climbs |
 | 51200 | A door in the edge of the dark, "The Master Alchemist" | calm, lamp glow |
 | 54350-57750 | The forge: the fire throws his shadow as a giant cat; the fear goes into the crucible, the shadow shrinks to his own size, the lead stone turns gold | stops, holds out a paw |
@@ -59,6 +59,8 @@ Rules
 - When scrolling stops he ambles on a little by himself, then stands and breathes.
 - He rushes on the map, down the drain and after the thieves, or anywhere if the reader scrolls fast. Pace changes only as a foot lands.
 - Captions unroll from the left, then lines slide in 0.2 s apart. They reverse on leaving.
+- In the well and the forge the words play as a list (`src/dialogue.ts`): each line opens in turn, stays long enough to read, and none is skipped, even on a fast scroll. Scrolling back plays them in reverse.
+- The two guards fade out as their flight ends (`src/fadeGuards.ts`).
 - At a stop (`STOPS` in `world.ts`) he holds his place while the scene plays with the scroll.
 - The header is a drop hanging from the top edge. It greets as a pill for two seconds, then closes. Hover, tap or focus opens it; pressing the open pill returns to the top.
 - He is never without ground, except in flight: `src/Desert.tsx` lays strips between drawings (`src/paths.json`), baked along the same curve as `ground()`. Change that curve and the strips must be baked again.

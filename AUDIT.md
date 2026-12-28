@@ -1,6 +1,5 @@
 # Sir Rattus: Quest for Cheese - Motion Audit and Build Plan
 
-Reference: https://santionispirits.com/ (Active Theory, dev; Plan8, audio). Awwwards SOTD + Developer Award.
 Purpose: Detailed motion and architectural audit of the comic-scroll experience, customized for **Rattus Quest** (Italian Renaissance alchemy woodcut aesthetic).
 
 ---

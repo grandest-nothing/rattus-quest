@@ -298,7 +298,7 @@ export const CAPTIONS: Caption[] = [
   { id: 'smelled', lines: ['Then the donkey stopped', 'and smelled mint.'], at: [31540, 4800], narrow: [31540, 4520], reach: 700, span: [39650, 41300] },
   { id: 'drip', lines: ['Down there, something', 'was dripping on purpose.'], at: [32930, 6150], narrow: [32760, 6120], reach: 460 },
   { id: 'green', lines: ['Under the salt,', 'the world was still green.'], at: [34800, 6060], narrow: [34740, 6080], reach: 480, span: [0, 43500] },
-  { id: 'menta', lines: ['Her name was Menta.', 'She was counting leaves.'], at: [35870, 6120], narrow: [35440, 5990], reach: 640, span: [43600, 44600] },
+  { id: 'menta', lines: ['Her name was Guinneli.', 'She was counting leaves.'], at: [35870, 6120], narrow: [35440, 5990], reach: 640, span: [43600, 44600] },
   { id: 'water', lines: ['He told her about the wheel.', 'She told him about the water.'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [44700, 45400] },
   { id: 'season', lines: ['He stayed for a drink.', 'Then for a season.'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [45500, 46150] },
   { id: 'well', lines: ['“Go,” she said.', '“A well is not a house.”'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [46250, 46850] },
