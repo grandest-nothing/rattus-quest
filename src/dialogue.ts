@@ -14,7 +14,7 @@ const reached = (x: number, lead: number, from: number) => {
 };
 
 const LOUD = Math.min(reached(45900, 560, 58000), 63400);
-const THIN = Math.min(reached(44880, 560, 58000), LOUD - 300);
+const THIN = Math.min(reached(44880, 1300, 58000), LOUD - 300);
 
 const SCENES: Scene[] = [
   { ids: ['menta', 'water', 'season', 'well', 'thirsty'], starts: [43600, 44700, 45500, 46250, 46950], end: 48300 },
