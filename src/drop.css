@@ -24,8 +24,14 @@
 .open .chev { transform: scaleY(-1) translateY(10px) scale(0.5); }
 @keyframes nudge-up { 50% { translate: 0 -2.5px; } }
 
+/* The pill text ("back to surface") is longer than the old name, so it is a little smaller. */
+.name { font-size: 0.8em; top: 25px; }
+
 /* Hero: the area the pointer clears is 35% larger (400u -> 540u). */
 .lantern {
   -webkit-mask-image: radial-gradient(circle calc(var(--u) * 540) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
   mask-image: radial-gradient(circle calc(var(--u) * 540) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
 }
+
+/* Act and chapter titles use Almendra. The hero title keeps UnifrakturMaguntia. */
+.act { font-family: 'Almendra', Georgia, serif; }

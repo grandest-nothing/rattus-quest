@@ -13,3 +13,20 @@ const moving = () => {
 for (const ev of ['scroll', 'wheel', 'touchmove']) {
   window.addEventListener(ev, moving, { passive: true });
 }
+
+/* The pill text and its accessible name. */
+const PILL = 'back to surface';
+const setPill = () => {
+  const name = document.querySelector<HTMLElement>('.home .name');
+  const home = document.querySelector<HTMLElement>('.home');
+  if (!name || !home) return false;
+  name.textContent = PILL;
+  home.setAttribute('aria-label', 'Back to surface');
+  return true;
+};
+if (!setPill()) {
+  const watch = new MutationObserver(() => {
+    if (setPill()) watch.disconnect();
+  });
+  watch.observe(document.documentElement, { childList: true, subtree: true });
+}
