@@ -25,28 +25,23 @@
   color: #f2ebd9;
 }
 
+/* small cheese and rings; the script moves them like the hero's */
 .fx-drift {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
   z-index: 0;
 }
 .fx-bit {
   position: absolute;
-  animation: fx-float 50s ease-in-out infinite alternate;
+  left: 0;
+  top: 0;
   will-change: transform;
 }
 .fx-bit.ring {
   border: 1.5px solid #f2ebd9;
   border-radius: 50%;
-}
-@keyframes fx-float {
-  from {
-    transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg));
-  }
-  to {
-    transform: translate3d(var(--dx, 40px), var(--dy, 30px), 0) rotate(var(--r1, 20deg));
-  }
 }
 
 .fx-head {
@@ -70,7 +65,45 @@
   opacity: 0.85;
 }
 
-/* the wheel: rays turn and float, the cheese stays, ten slices lie over the cheese only */
+/* the meanings of the chosen slices */
+.fx-picks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 90vw;
+  margin: 8px auto 0;
+}
+.fx-picks:empty {
+  display: none;
+}
+.fx-chip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 3px 13px 4px;
+  border: 1px solid rgba(244, 196, 48, 0.6);
+  border-radius: 999px;
+  background: rgba(244, 196, 48, 0.12);
+  color: #f2ebd9;
+  font-family: 'Almendra', serif;
+  font-size: clamp(13px, 1.5vw, 16px);
+  cursor: pointer;
+  transition: background 0.25s;
+}
+.fx-chip:hover,
+.fx-chip:focus-visible {
+  background: rgba(244, 196, 48, 0.28);
+  outline: none;
+}
+.fx-chip b {
+  color: #f4c430;
+}
+.fx-chip i {
+  font-style: normal;
+}
+
+/* the wheel: a ray layer behind turns and floats, the cheese stays, ten slices lie on it */
 .fx-wheel {
   position: relative;
   z-index: 1;
@@ -84,14 +117,12 @@
   pointer-events: none;
   animation: fx-bob 8s ease-in-out infinite alternate;
 }
-.fx-aura img {
+.fx-rays {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  overflow: visible;
   animation: fx-spin 140s linear infinite;
-  -webkit-mask-image: radial-gradient(closest-side, transparent 85%, #000 87%);
-  mask-image: radial-gradient(closest-side, transparent 85%, #000 87%);
 }
 @keyframes fx-bob {
   from {
@@ -112,26 +143,29 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 87.2%);
-  mask-image: radial-gradient(closest-side, #000 86%, transparent 87.2%);
-}
-.fx-marks {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
   overflow: visible;
+  pointer-events: none;
 }
-.fx-lines line {
-  stroke: rgba(30, 19, 11, 0.78);
-  stroke-width: 0.5;
-  stroke-linecap: round;
+.fx-slice {
+  transition: opacity 0.4s;
+}
+.fx-slice.gone {
+  opacity: 0;
+}
+.fx-label {
+  font-family: 'EB Garamond', serif;
+  font-weight: 800;
+  font-size: 4.4px;
+  letter-spacing: 0.02em;
+  fill: #1e130b;
+  stroke: #fff3c4;
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
 }
 .fx-hole {
-  fill: #0e0d0b;
+  fill: none;
   stroke: rgba(242, 235, 217, 0.4);
   stroke-width: 0.35;
   stroke-dasharray: 1.2 1.2;
@@ -139,7 +173,7 @@
   transition: opacity 0.4s;
 }
 .fx-hole.on {
-  opacity: 0.94;
+  opacity: 1;
 }
 .fx-hit {
   position: absolute;
@@ -154,54 +188,11 @@
 }
 .fx-hit:hover,
 .fx-hit:focus-visible {
-  background: rgba(255, 232, 160, 0.2);
+  background: rgba(255, 244, 190, 0.28);
 }
 .fx-hit.sel {
   pointer-events: none;
   background: transparent;
-}
-
-/* names around the wheel; the meaning shows once a slice is chosen */
-.fx-name {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  max-width: 10em;
-  padding: 4px 6px;
-  border: 0;
-  background: none;
-  color: #f2ebd9;
-  font-family: 'EB Garamond', serif;
-  line-height: 1.1;
-  text-align: center;
-  text-shadow: 0 0 6px #000, 0 1px 3px #000;
-  cursor: pointer;
-  transition: color 0.25s;
-  -webkit-tap-highlight-color: transparent;
-}
-.fx-name b {
-  display: block;
-  font-size: clamp(14px, 1.7vw, 20px);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-.fx-name i {
-  display: none;
-  margin-top: 2px;
-  font-family: 'Almendra', serif;
-  font-style: normal;
-  font-size: clamp(12px, 1.25vw, 15px);
-  color: #f2ebd9;
-}
-.fx-name:hover,
-.fx-name:focus-visible {
-  color: #f4c430;
-  outline: none;
-}
-.fx-name.on {
-  color: #f4c430;
-}
-.fx-name.on i {
-  display: block;
 }
 
 /* slices that have flown to the corner */
@@ -210,27 +201,20 @@
   pointer-events: none;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
 }
-.fx-piece img {
+.fx-piece svg {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  overflow: visible;
+  pointer-events: none;
+}
+.fx-piece .fx-slice {
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
 }
-.fx-piece.held img {
+.fx-piece.held .fx-slice {
   cursor: grabbing;
-}
-.fx-tag {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  font-family: 'EB Garamond', serif;
-  font-weight: 700;
-  color: #1e130b;
-  text-shadow: 0 0 5px #f7ecc9, 0 0 3px #f7ecc9;
-  white-space: nowrap;
 }
 
 /* Meet the Creator: bottom-left corner */
@@ -263,14 +247,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fx-bit,
   .fx-aura,
-  .fx-aura img {
+  .fx-rays {
     animation: none;
   }
+  .fx-slice,
   .fx-hole,
   .fx-hit,
-  .fx-name,
+  .fx-chip,
   .fx-creator a {
     transition: none;
   }
