@@ -8,6 +8,7 @@ import './slowEnd';
 import './index.css';
 import './drop.css';
 import './calmDrop';
+import './footer';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
