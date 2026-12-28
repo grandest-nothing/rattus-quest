@@ -1,0 +1,31 @@
+/* The header drop: smaller, tucked to the top edge, fades in only when the page is still, arrow points up. */
+.home { transform: none; opacity: 0; transition: opacity 220ms ease; }
+.show .home { transform: none; opacity: 1; transition: opacity 800ms ease 100ms; }
+.header.moving .home { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+
+.glass {
+  transform-origin: 50% 0;
+  transform: scale(0.66);
+  transition: clip-path 460ms cubic-bezier(0.5, 0, 0.2, 1), transform 460ms ease;
+}
+.open .glass {
+  transform: none;
+  transition: clip-path 620ms cubic-bezier(0.3, 1.35, 0.4, 1), transform 460ms ease;
+}
+
+.chev {
+  top: 19px;
+  margin-left: -6.5px;
+  width: 13px;
+  height: 13px;
+  transform: scaleY(-1);
+  animation-name: nudge-up;
+}
+.open .chev { transform: scaleY(-1) translateY(10px) scale(0.5); }
+@keyframes nudge-up { 50% { translate: 0 -2.5px; } }
+
+/* Hero: the area the pointer clears is 35% larger (400u -> 540u). */
+.lantern {
+  -webkit-mask-image: radial-gradient(circle calc(var(--u) * 540) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
+  mask-image: radial-gradient(circle calc(var(--u) * 540) at var(--lx) var(--ly), #000 0, rgb(0 0 0 / 0.55) 42%, transparent 100%);
+}
