@@ -310,7 +310,7 @@ export const CAPTIONS: Caption[] = [
   { id: 'put', lines: ['“Good. Put that in.”'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [55750, 56250] },
   { id: 'kept', lines: ['The fire kept the fear', 'and gave him back the rest.'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [56350, 57000] },
   { id: 'up', lines: ['“Now go up,” said the Master.', '“Ask something bigger than me.”'], at: [41600, 5660], narrow: [41685, 6540], reach: 700, span: [57100, 58300] },
-  { id: 'thin', lines: ['The higher he went,', 'the less the path explained.'], at: [44880, 5720], narrow: [44700, 5900], reach: 480 },
+  { id: 'thin', lines: ['The higher he went,', 'the less the path explained.'], at: [44880, 5480], narrow: [44700, 5700], reach: 480 },
   { id: 'loud', lines: ['Up there, the sky', 'was thinking out loud.'], at: [45900, 4640], narrow: [45900, 4420], reach: 460, span: [0, 63300] },
   { id: 'halt', lines: ['“No map, no coin, no name.', 'What are you?”'], at: [47120, 4600], narrow: [47080, 5600], reach: 640, span: [63700, 64550] },
   { id: 'told', lines: ['He told the wind what he wanted.', 'The wind had wanted it too.'], at: [47120, 4560], narrow: [47080, 5600], reach: 700, span: [64750, 66350] },
