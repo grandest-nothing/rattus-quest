@@ -1,4 +1,4 @@
-# Rattus Quest: how Acts I to V flow
+# Rattus Quest: how the eight acts flow
 
 One drawing, one camera, one rat. Nothing cuts and nothing is pinned scene by scene.
 
@@ -35,13 +35,23 @@ One drawing, one camera, one rat. Nothing cuts and nothing is pinned scene by sc
 | 42600-44000 | The well, still undrawn; the pointer's lantern finds its colour | calm |
 | 44000-47200 | Menta; colour floods in, paws inset, lilies open one by one | stops, offers a paw |
 | 49200-50400 | A green bank | climbs |
-| 51200 | The door with a fire behind it; Act VI is still to be drawn | stands |
+| 51200 | A door in the edge of the dark, "The Master Alchemist" | calm, lamp glow |
+| 54350-57750 | The forge: the fire throws his shadow as a giant cat; the fear goes into the crucible, the shadow shrinks to his own size, the lead stone turns gold | stops, holds out a paw |
+| 58800-61500 | A mountain path, "The Voice of the Wind" | climbs |
+| 63950-65950 | The storm; two guards block him, he asks the wind, rays burst all round, the guards are blown away | stops, eyes closed, arms open |
+| 66500-67600 | The cliff | rushes, leaps |
+| 67600-72900 | The camera steps back; storm strokes give way to paper, and the country he crossed passes below | flies |
+| 73500 | "The Return to the Roots": the villa by day | lands, calm |
+| 76050-77400 | Under the old tree the soil clears away; the golden wheel glows in the roots | digs |
+| 77400-78400 | The wheel rises, gold fills the page | watches |
+| 78550-79450 | The last frame; "Walk it again" | sits and eats |
+| after | An empty screen of the same paper (`#after-story` in `src/App.tsx`), free for new content | |
 
 `1u` is 1/1000 of a desktop screen height. Positions and words live in `src/world.ts`.
 
 - `src/world.ts`: ground line, camera track, captions.
 - `src/engine.ts`: the single animation loop (scroll, tilt, walk, captions).
-- `src/App.tsx`: the scenery of Acts I to III. `src/Desert.tsx`: Acts IV and V, and the ground strips. `src/Ink.tsx`: panels, props, wobbling ink lines.
+- `src/App.tsx`: the scenery of Acts I to III. `src/Desert.tsx`: Acts IV and V, and the ground strips. `src/Finale.tsx`: Acts VI to VIII. `src/Ink.tsx`: panels, props, wobbling ink lines.
 
 Rules
 - He always faces right, so the earring stays on his right ear.
@@ -51,7 +61,7 @@ Rules
 - Captions unroll from the left, then lines slide in 0.2 s apart. They reverse on leaving.
 - At a stop (`STOPS` in `world.ts`) he holds his place while the scene plays with the scroll.
 - The header is a drop hanging from the top edge. It greets as a pill for two seconds, then closes. Hover, tap or focus opens it; pressing the open pill returns to the top.
-- He is never without ground: `src/Desert.tsx` lays strips between drawings (`src/paths.json`), baked along the same curve as `ground()`. Change that curve and the strips must be baked again.
-- On the salt the camera scale comes from `zoomAt()`; captions keep their size. A leap always finishes, even if the reader stops scrolling.
+- He is never without ground, except in flight: `src/Desert.tsx` lays strips between drawings (`src/paths.json`), baked along the same curve as `ground()`. Change that curve and the strips must be baked again.
+- On the salt and in flight the camera scale comes from `zoomAt()`; captions keep their size. A leap always finishes, even if the reader stops scrolling.
 - Pictures marked `data-src` load shortly before the camera reaches them.
 - Reduced motion: no tilt, drift, wobble or ambling; captions appear at once.

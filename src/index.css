@@ -203,6 +203,52 @@ svg.ringy:not([viewBox^='-']) path { fill: var(--box); stroke-width: 4.500; }
 .ember { position: absolute; left: -40%; top: 10%; width: 200%; height: 95%; background: radial-gradient(closest-side, rgb(240 140 30 / 0.42), rgb(240 140 30 / 0)); animation: ember 2.3s ease-in-out infinite alternate; }
 @keyframes ember { from { opacity: 0.55; } }
 
+/* Act VI */
+.firelight { position: absolute; inset: 0; background: radial-gradient(ellipse 34% 90% at 79.5% 42%, rgb(255 176 48 / 0.5), rgb(255 150 30 / 0) 100%); mix-blend-mode: screen; animation: ember 1.7s ease-in-out infinite alternate; }
+.melt path { stroke: #ffd36a; stroke-width: 4; opacity: 0.8; }
+.fear { mix-blend-mode: multiply; opacity: 0; }
+.fear img { position: absolute; bottom: 0; transform-origin: 60% 100%; }
+.fear-cat { left: 0; width: 100%; height: 100%; }
+.fear-rat { left: 0; width: 100%; opacity: 0; }
+.master img { position: absolute; inset: 0; visibility: hidden; }
+.master[data-pose='0'] .p0, .master[data-pose='1'] .p1, .master[data-pose='2'] .p2 { visibility: inherit; }
+.stone { --turn: 0deg; --gilt: 0; }
+.stone::before { content: ''; position: absolute; inset: -45%; opacity: var(--gilt); background: radial-gradient(closest-side, rgb(255 214 80 / 0.75), rgb(244 196 48 / 0)); }
+.stone img { position: absolute; inset: 0; transform: rotate(var(--turn)); }
+.stone .gilt { opacity: var(--gilt); filter: sepia(1) hue-rotate(-9deg) saturate(3.4) brightness(1.22); }
+
+/* Act VII */
+.vortex { opacity: 0.62; }
+.bolt { opacity: 0; }
+.bolt path { fill: #fbe9b4; stroke: var(--cheese); stroke-width: 5; stroke-linejoin: round; }
+.bolt[data-side='0'] path:last-child, .bolt[data-side='1'] path:first-child { visibility: hidden; }
+.crag { -webkit-mask-image: linear-gradient(#000 62%, transparent), linear-gradient(90deg, transparent 2%, #000 20%); mask-image: linear-gradient(#000 62%, transparent), linear-gradient(90deg, transparent 2%, #000 20%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.rays svg { opacity: 0; }
+.rays path { fill: #f3cf6a; }
+.guards .tumble { position: absolute; left: 0; top: 6%; width: 135%; visibility: hidden; }
+.guards.blown-off .stand { visibility: hidden; }
+.guards.blown-off .tumble { visibility: inherit; }
+.sun .rayed path { fill: var(--line); stroke: none; }
+
+/* Act VIII */
+.soil {
+  --r: 0;
+  -webkit-mask-image: radial-gradient(circle calc(var(--u) * var(--r)) at 50.8% 6%, #000 72%, transparent 100%), linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(#000 70%, transparent);
+  mask-image: radial-gradient(circle calc(var(--u) * var(--r)) at 50.8% 6%, #000 72%, transparent 100%), linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(#000 70%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.last .again { opacity: 0; transition: opacity 500ms, background 200ms, color 200ms; }
+.last.on .again { opacity: 1; }
+.last:not(.on) .again { visibility: hidden; }
+.bloom i { --wide: 1; position: absolute; inset: 0; transform: scale(var(--wide)); opacity: 0; background: radial-gradient(closest-side, rgb(255 208 60 / 0.85), rgb(255 214 90 / 0.4) 45%, rgb(255 220 110 / 0)); pointer-events: none; clip-path: circle(50%); }
+.gold { --lift: none; --roll: 0deg; --seen: 0; --ray: 0; }
+.gold img { opacity: var(--seen); transform: var(--lift) rotate(var(--roll)); }
+.gold svg { opacity: var(--ray); transform: var(--lift); }
+.gold-rays path { fill: #c98a12; }
+
+/* after the story: an empty screen on the same paper */
+.after { position: relative; min-height: 100vh; min-height: 100svh; background: var(--paper); }
+
 /* the words: the box unrolls, then each line slides in behind it */
 .cap {
   position: absolute; left: 0; top: 0; z-index: 20; margin: 0; padding: 0.62rem 1.15rem 0.72rem; white-space: nowrap;

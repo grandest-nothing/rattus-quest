@@ -1,5 +1,5 @@
 import Lenis from 'lenis';
-import { CAPTIONS, DARK, DESCENT, DISMOUNT, LENGTH, MOUNT, NIGHT, OASIS, SHOP, WELL, RAT_END, RAT_START, STOPS, cameraNarrow, cameraWide, airborne, clamp, ground, hurries, leapAt, lerp, ratAt, riding, slope, smooth, zoomAt } from './world';
+import { CAPTIONS, DARK, DESCENT, DISMOUNT, LENGTH, HOLLOW, HOME, MOUNT, NIGHT, OASIS, SHOP, WELL, RAT_END, RAT_START, ROOT, STOPS, STORM, flying, cameraNarrow, cameraWide, airborne, clamp, ground, hurries, leapAt, lerp, ratAt, riding, slope, smooth, zoomAt } from './world';
 
 /* Sir Rattus's drawings share one canvas size and one ground line. */
 const ART = { w: 1640, h: 1240, foot: 1180, body: 900 };
@@ -14,6 +14,8 @@ const rushSrc = Array.from({ length: 8 }, (_, i) => `art/rush-${i}.webp`);
 
 const TROD = 125; // ground the donkey covers per drawing
 const SEAT = 185 * K; // his feet hang this far below his seat in the riding drawing
+const flySrc = ['art/fly-0.webp', 'art/fly-1.webp'];
+const digSrc = ['art/dig-0.webp', 'art/dig-1.webp'];
 const polishSrc = ['art/polish-0.webp', 'art/polish-1.webp'];
 
 type Placed = { el: HTMLElement; x: number; y: number; w: number; h: number; d: number; k: number; nx: number; ny: number; on: boolean; late: Element[] };
@@ -64,10 +66,27 @@ export function startJourney(root: HTMLElement): () => void {
   const blown = $<HTMLCanvasElement>('.blown');
   const salt = blown.getContext('2d')!;
   const grains = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random(), Math.random()]);
+  const master = $('.master');
+  const fear = $('.fear');
+  const fearCat = $('.fear-cat');
+  const fearRat = $('.fear-rat');
+  const stone = $('.stone');
+  const fall = $('.fall');
+  const vortex = $('.vortex img');
+  const bolt = $('.bolt');
+  const guards = $('.guards');
+  const tumble = $('.tumble');
+  const rays = $('.rays svg');
+  const face = $('.face');
+  const atlas = $('.atlas img');
+  const soil = $('.soil');
+  const bloomEl = $('.bloom i');
+  const gold = $('.gold');
+  const lastEl = $('.last');
   const lotus = Array.from(root.querySelectorAll<HTMLElement>('[data-lotus]'));
   const fars = Array.from(root.querySelectorAll<HTMLElement>('[data-far]')).map((el) => {
-    const [x, w, d] = el.dataset.far!.split(',').map(Number);
-    return { el, x, w, d };
+    const [x, w, d, base] = el.dataset.far!.split(',').map(Number);
+    return { el, x, w, d, base };
   });
   const routes = Array.from(root.querySelectorAll<SVGPathElement>('[data-route]')).map((el) => {
     const [a, b] = el.dataset.route!.split(',').map(Number);
@@ -152,6 +171,8 @@ export function startJourney(root: HTMLElement): () => void {
   Promise.all(['art/stand.webp', ...calmSrc].map(load)).then(() => {
     if (!dead) [...rushSrc, ...polishSrc, 'art/startle.webp', 'art/ride.webp', 'art/offer.webp'].forEach(load);
   });
+
+  let finale = false; // his last drawings are fetched once he is on his way there
 
   let shown = '';
   const draw = (src: string) => {
@@ -383,6 +404,11 @@ export function startJourney(root: HTMLElement): () => void {
       phase = (((phase + clamp((dx / stride) * 8, -cap, cap)) % 8) + 8) % 8;
     }
 
+    if (!finale && path > 37500) {
+      finale = true;
+      ['art/offer.webp', 'art/brave.webp', 'art/eat.webp', ...flySrc, ...digSrc].forEach(load);
+    }
+
     /* the donkey waits, carries him across, and stops where it smells mint */
     const dkx = clamp(ratX, MOUNT, DISMOUNT);
     const donkeyOn = Math.abs(dkx - cx) < halfW + 520 && Math.abs(SHOP - cy) < halfH + 700;
@@ -406,7 +432,11 @@ export function startJourney(root: HTMLElement): () => void {
     if (ratOn) {
       let src = 'art/stand.webp';
       let hold = 0;
-      if (aboard) src = 'art/ride.webp';
+      const aloft = flying(ratX);
+      if (aloft) {
+        src = flySrc[still ? 0 : Math.floor(now / 340) % 2];
+        bob = still ? 0 : Math.sin(now / 520) * 12;
+      } else if (aboard) src = 'art/ride.webp';
       else if (air) {
         const [a, b] = leapAt(ratX)!;
         src = rushSrc[(ratX - a) / (b - a) < 0.55 ? 3 : 4];
@@ -419,6 +449,10 @@ export function startJourney(root: HTMLElement): () => void {
       else if (s > STOPS.thieves[1] - 40 && s < STOPS.thieves[2] + 80) src = 'art/startle.webp';
       else if (s > STOPS.glass[1] - 20 && s < STOPS.glass[2] + 20) src = polishSrc[Math.floor((s - STOPS.glass[1]) / 95) % 2 === 0 ? 0 : 1];
       else if (s > STOPS.menta[1] + 900 && s < STOPS.menta[1] + 2150) src = 'art/offer.webp';
+      else if (s > STOPS.master[1] + 1350 && s < STOPS.master[1] + 2150) src = 'art/offer.webp';
+      else if (s > STOPS.guards[1] + 720 && s < STOPS.guards[2] + 20) src = 'art/brave.webp';
+      else if (s > ROOT.at - 20 && s < ROOT.at + 1350) src = digSrc[Math.floor((s - ROOT.at) / 105) % 2 === 0 ? 0 : 1];
+      else if (s > ROOT.at + 2250) src = 'art/eat.webp';
       draw(src);
       const gy = ground(ratX) - air - bob + (aboard ? SEAT : 0);
       const rx = ratX - hold;
@@ -430,9 +464,9 @@ export function startJourney(root: HTMLElement): () => void {
       // he steps out from behind the tall book: hide whatever is still behind it
       const behind = (215 - (rx - ART.body * K)) / RAT_W;
       ratTurn.style.clipPath = behind > 0 ? `inset(-20% -20% -20% ${(clamp(behind, 0, 1.2) * 100).toFixed(2)}%)` : 'none';
-      shade.style.opacity = behind > 0.35 || air ? '0' : '1';
-      glow.style.opacity = (smooth((ratX - 6500) / 600) * (1 - smooth((ratX - DARK[1] + 100) / 600)) + smooth((ratX - DESCENT[0]) / 500) * (1 - smooth((ratX - DESCENT[1]) / 400))).toFixed(3);
-      wind.style.opacity = gait === 'rush' && !still ? smooth((ratSpeed - 250) / 400).toFixed(3) : '0';
+      shade.style.opacity = behind > 0.35 || air || aloft ? '0' : '1';
+      glow.style.opacity = (smooth((ratX - 6500) / 600) * (1 - smooth((ratX - DARK[1] + 100) / 600)) + smooth((ratX - DESCENT[0]) / 500) * (1 - smooth((ratX - DESCENT[1]) / 400)) + smooth((ratX - 38950) / 300) * (1 - smooth((ratX - 40100) / 300)) + 0.7 * smooth((ratX - STORM.x + 100) / 500) * (1 - smooth((ratX - STORM.x - STORM.w + 300) / 500))).toFixed(3);
+      wind.style.opacity = gait === 'rush' && !still && !aloft ? smooth((ratSpeed - 250) / 400).toFixed(3) : '0';
     }
 
     for (const r of routes) {
@@ -481,11 +515,15 @@ export function startJourney(root: HTMLElement): () => void {
     flask.classList.toggle('shine', clean > 0.96);
 
     /* ---------- Act IV: things too far away to move much ---------- */
-    if (cx > 25000 && cx < 35500) {
+    const outNight = cx > 25000 && cx < 35500;
+    if (outNight || (cx > STORM.x - 2600 && cx < STORM.x + STORM.w + 2600)) {
       for (const f of fars) {
+        if ((f.base === NIGHT.x) !== outNight) continue;
         const d = still ? 0.12 : f.d;
-        f.el.style.transform = `translate3d(${(((f.x - cx) * d + cx - NIGHT.x - f.w / 2) * U).toFixed(2)}px,0,0)`;
+        f.el.style.transform = `translate3d(${(((f.x - cx) * d + cx - f.base - f.w / 2) * U).toFixed(2)}px,0,0)`;
       }
+    }
+    if (outNight) {
       const seen = smooth((ratX - 29350) / 450) * (1 - smooth((ratX - 30550) / 450));
       mirage.style.opacity = (seen * 0.92).toFixed(3);
       const loose = 5 + (1 - seen) * 90;
@@ -495,7 +533,10 @@ export function startJourney(root: HTMLElement): () => void {
         });
     }
     hot.classList.toggle('pop', ratX > 26520 && ratX < 28100);
-    const gale = still ? 0 : smooth((ratX - 26700) / 900) * (1 - smooth((ratX - 32100) / 700));
+    const howl = smooth((ratX - 45000) / 900) * (1 - smooth((ratX - 52200) / 700));
+    const gale = still ? 0 : smooth((ratX - 26700) / 900) * (1 - smooth((ratX - 32100) / 700)) + howl;
+    const rush = howl > 0 ? 2.6 : 1; // the storm blows harder, all over the page
+    const pale = howl > 0 && ratX < STORM.x + STORM.w;
     blown.style.visibility = gale > 0.01 ? 'visible' : 'hidden';
     if (gale > 0.01) {
       const { width: bw, height: bh } = blown;
@@ -504,13 +545,13 @@ export function startJourney(root: HTMLElement): () => void {
       salt.lineCap = 'round';
       const gust = 0.65 + 0.35 * Math.sin(now / 2300);
       for (const g of grains) {
-        g[0] -= (dt * (0.16 + g[2] * 0.2) * gust + ((dx * U) / vw) * 0.3) * 1;
+        g[0] -= (dt * (0.16 + g[2] * 0.2) * gust * rush + ((dx * U) / vw) * 0.3) * 1;
         if (g[0] < -0.1) g[0] += 1.2;
         if (g[0] > 1.15) g[0] -= 1.2;
         const x = g[0] * bw;
-        const y = (0.42 + g[1] * 0.4 + Math.sin(now / 900 + g[3] * 6) * 0.006) * bh;
-        const l = (26 + g[2] * 60) * U * 0.5;
-        salt.strokeStyle = `rgba(214,172,104,${(gale * gust * (0.25 + g[3] * 0.55)).toFixed(3)})`;
+        const y = ((howl > 0 ? 0.1 + g[1] * 0.8 : 0.42 + g[1] * 0.4) + Math.sin(now / 900 + g[3] * 6) * 0.006) * bh;
+        const l = (26 + g[2] * 60) * U * 0.5 * rush;
+        salt.strokeStyle = `rgba(${pale ? '236,214,164' : howl > 0 ? '150,104,48' : '214,172,104'},${(gale * gust * (0.25 + g[3] * 0.55)).toFixed(3)})`;
         salt.beginPath();
         salt.moveTo(x, y);
         salt.quadraticCurveTo(x + l * 0.5, y - 3 * U, x + l, y + 1.5 * U);
@@ -535,6 +576,61 @@ export function startJourney(root: HTMLElement): () => void {
       });
     }
     touch.classList.toggle('pop', s > m0 + 980 && s < m0 + 3000);
+
+    /* ---------- Act VI: the fire shows him his fear, then keeps it ---------- */
+    const f = s - STOPS.master[1];
+    if (Math.abs(cx - STOPS.master[0]) < 2600) {
+      const mp = f < -150 || (f > 700 && f < 1350) || (f > 2000 && f < 2650) ? '0' : f < 2000 ? '1' : '2';
+      if (master.dataset.pose !== mp) master.dataset.pose = mp;
+      const brave = smooth((f - 1500) / 750);
+      const flick = still ? 0 : Math.sin(now / 90) * 0.006 + Math.sin(now / 310) * 0.012;
+      const lit = smooth((ratX - 40750) / 450) * (1 - smooth((ratX - 41600) / 260));
+      fear.style.opacity = lit.toFixed(3);
+      const size = lerp(0.72 + 0.36 * smooth((f + 700) / 1300), 0.55, brave) + flick;
+      fearCat.style.transform = `scale(${(size + flick).toFixed(4)},${size.toFixed(4)})`;
+      fearCat.style.opacity = (0.8 * (1 - smooth((brave - 0.45) / 0.4))).toFixed(3);
+      fearRat.style.transform = `scale(${(1.25 - 0.25 * brave + flick).toFixed(4)})`;
+      fearRat.style.opacity = (0.75 * smooth((brave - 0.4) / 0.45)).toFixed(3);
+      stone.style.setProperty('--turn', `${(f * 0.045).toFixed(2)}deg`);
+      stone.style.setProperty('--gilt', smooth((f - 1900) / 700).toFixed(3));
+    }
+    fall.classList.toggle('pop', f > 1420 && f < 2650);
+
+    /* ---------- Act VII: he asks, and the wind answers ---------- */
+    const g = s - STOPS.guards[1];
+    if (cx > STORM.x - 2600) {
+      vortex.style.transform = `rotate(${(-s * 0.035 - (still ? 0 : now / 260)).toFixed(2)}deg)`;
+      const beat = (now % 5300) / 5300;
+      bolt.style.opacity = still ? '0' : (Math.max(0, 1 - beat * 9) * 0.85).toFixed(3);
+      bolt.dataset.side = String(Math.floor(now / 5300) % 2);
+      const power = smooth((g - 700) / 500) * (1 - smooth((g - 2000) / 500));
+      rays.style.opacity = (power * 0.8).toFixed(3);
+      rays.style.transform = `scale(${(0.7 + power * 0.3).toFixed(4)}) rotate(${(g * 0.012).toFixed(2)}deg)`;
+      const gone = clamp((g - 1250) / 900, 0, 1);
+      guards.classList.toggle('blown-off', gone > 0);
+      tumble.style.transform = `translate(calc(var(--u) * ${(gone * gone * 1900 + gone * 200).toFixed(1)}),calc(var(--u) * ${(-gone * 620).toFixed(1)})) rotate(${(gone * 46).toFixed(2)}deg)`;
+      atlas.style.opacity = (0.9 * (1 - smooth((ratX - 51500) / 1100))).toFixed(3);
+    }
+    face.classList.toggle('pop', g > 780 && g < 2150);
+
+    /* ---------- Act VIII: under the roots ---------- */
+    if (cx > ROOT.x - 2600) {
+      const r = s - ROOT.at;
+      const dug = smooth((r - 60) / 1150) * (1 - smooth((r - 1950) / 650));
+      soil.style.setProperty('--r', (dug * 1500).toFixed(0));
+      soil.style.visibility = dug > 0.002 ? '' : 'hidden';
+      const rise = smooth((r - 1350) / 950);
+      const swell = 1 + (narrow ? 0 : 0.2) * rise + (still ? 0 : Math.sin(now / 700) * 0.008);
+      const gxTo = narrow ? 158 : 200;
+      gold.style.setProperty('--lift', `translate(calc(var(--u) * ${(rise * gxTo).toFixed(1)}),calc(var(--u) * ${(rise * (HOME - (narrow ? 142 : 172) - HOLLOW.y) - Math.sin(rise * Math.PI) * 120).toFixed(1)})) scale(${swell.toFixed(4)})`);
+      gold.style.setProperty('--roll', `${(rise * 360 - (1 - rise) * 20).toFixed(2)}deg`);
+      gold.style.setProperty('--seen', smooth((r - 420) / 500).toFixed(3));
+      gold.style.setProperty('--ray', (smooth((r - 800) / 600) * (1 - 0.65 * smooth((r - 2300) / 700))).toFixed(3));
+      bloomEl.style.opacity = (smooth((r - 1000) / 900) * (1 - 0.3 * smooth((r - 2150) / 900))).toFixed(3);
+      // the light draws back around the wheel, so the page below ends on clean paper
+      bloomEl.style.setProperty('--wide', (1 - 0.77 * smooth((r - 2150) / 900)).toFixed(4));
+      lastEl.classList.toggle('on', r > 2700);
+    }
 
     /* ---------- words ---------- */
     for (const c of caps) {

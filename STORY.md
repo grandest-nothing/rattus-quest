@@ -55,29 +55,28 @@ An 8-act scroll-driven narrative adapted from the heroic structure of *The Alche
 ---
 
 ## Act VI: The Master Alchemist (The Crucible)
-- **Visual Staging:** Secret cavern carved with astrological charts, brass gears, bubbling crucibles, and smoking furnaces.
-- **Narrative:** Rattus meets the Master, an elder hooded rat who carries the Emerald Tablet. The Master challenges him: lead cannot become gold until the craftsman purges his own fear.
-- **Motion & Panels:**
-  - **Camera Transition (Video 00:23–00:36 homage):** Camera drops into an extreme low-angle perspective facing a stone staircase leading up to an open furnace arch.
-  - A giant stone sphere of raw mineral looms over the steps, rotating and casting heavy crosshatched shadows.
-- **Dialogue Box:** *"‘Listen to your heartbeat,’ said the Master. ‘It knows where your treasure lies, because wherever your heart is, there your cheese shall be.’"*
+- **Setting:** A forge behind the green bank's door: star charts, gears, a furnace, a channel of molten metal.
+- **Story:** The Master asks what he is afraid of. The fire throws Rattus's shadow on the wall as a giant cat. He gives the fear to the crucible, and the shadow shrinks to his own size.
+- **Motion:** A sphere of lead ore hangs over them, turns with the scroll and becomes gold. Inset: a paw drops a black knot into the crucible.
+- **Words:** "What are you afraid of?" "That there is no cheese." "Good. Put that in."
 
 ---
 
 ## Act VII: The Voice of the Wind (The Transmutation)
-- **Visual Staging:** Mountain precipice surrounded by howling vortexes of storm clouds and lightning.
-- **Narrative:** Cornered by hostile territory guards who doubt his quest, Rattus must prove his mastery over nature. He communes with the desert wind, realizing he is woven of the same divine ink as the universe.
-- **Motion & Panels:**
-  - Intense radial hatch animation radiating 360 degrees around Rattus’s resolute profile.
-  - Scroll scrub drives cloud vortex spirals; dark ink wash parts to reveal the blinding sun.
-- **Dialogue Box:** *"At the sight of the storm, he stood taller, whiskers still, determination burning within. He became the wind itself."*
+- **Setting:** A cliff inside a turning storm, then open sky over the country he crossed.
+- **Story:** Two guards ask what he is. He asks the wind instead. It blows them away, and he runs off the edge and flies.
+- **Motion:** The storm turns with the scroll. Ink rays burst all round him. Inset: his profile. The camera steps back for the flight, and storm strokes part to show the sun.
+- **Words:** He told the wind what he wanted. The wind had wanted it too.
 
 ---
 
 ## Act VIII: The Return to the Roots (The Magnum Opus)
-- **Visual Staging:** The camera loops seamlessly back to the Tuscan pantry cellar where the quest began in Act I.
-- **Narrative:** Guided by his final intuition, Rattus digs beneath the sycamore roots outside the old cellar floorboards. There, encased in bees-wax and aged salt, lies the legendary Golden Wheel of Immortality.
-- **Motion & Panels:**
-  - Hold-and-drag interaction: User holds the pointer to lift the ancient stone slab.
-  - The scene blooms into full golden cheese-yellow luminescence, wiping away the dark ink shadows.
-- **Dialogue Box:** *"The treasure was never across the sea. It was buried where he took his first breath—yet he had to cross the world to earn the eyes to see it."*
+- **Setting:** The villa from the first page, now by day, and the old tree beside it.
+- **Story:** He digs under the roots and finds the golden wheel. It had been under him all along.
+- **Motion:** The soil clears away as he digs. The wheel rises, gold light fills the page, then draws back around him as he eats.
+- **Words:** It tasted like the road.
+
+---
+
+## After the story
+One empty, screen-high section on the same paper, kept free for content to come.

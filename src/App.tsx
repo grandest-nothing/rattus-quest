@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { startJourney } from './engine';
 import { Oasis, Paths, Salt } from './Desert';
+import { Forge, Roots, Storm } from './Finale';
 import { Boil, Panel, Place, Prop, hatch, ring, seeded } from './Ink';
 import { CAPTIONS, CASKS, CAT, CHUTE, DARK, DESK, FALL, FLOOR, GAP, PORT, QUILL, RAMP, SEWER, SHELF, SHOP, STOPS, ground, groundPath } from './world';
 
@@ -587,10 +588,15 @@ export const App: React.FC = () => {
             <Port />
             <Salt />
             <Oasis />
+            <Forge />
+            <Storm />
+            <Roots />
             <Words />
           </div>
         </div>
       </main>
+      {/* After the story: one empty screen of the same paper, kept free for content to come. */}
+      <section className="after" id="after-story" />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 /**
- * The map of Acts I to V. Everything lives in one big drawing measured in "u"
+ * The map of all eight acts. Everything lives in one big drawing measured in "u"
  * (1000u = one desktop screen height). The camera glides over it; nothing cuts.
  */
 
@@ -46,6 +46,24 @@ export const DESCENT: [number, number] = [32500, 34100];
 export const OASIS = SHOP + 1000;
 export const CLIMB: [number, number] = [37250, 38350];
 export const HILL = OASIS - 400;
+
+/* Act VI */
+export const FORGE = { x: 40150, y: HILL - 697, w: 3000, h: 1125 };
+
+/* Act VII */
+export const CLIFF = HILL - 1000;
+export const ASCENT: [number, number] = [43250, 44950];
+export const STORM = { x: 45600, y: 3300, w: 4000, h: 3400 };
+/** where the rock ends, and where he touches down again */
+export const EDGE = 48320;
+export const FLIGHT: [number, number] = [EDGE, 53000];
+
+/* Act VIII */
+export const HOME = CLIFF + 650;
+/** where he digs, and the scroll distance at which he gets there */
+export const ROOT = { x: 55750, at: 76050 };
+export const HOLLOW = { x: ROOT.x + 180, y: HOME + 343 };
+
 export const WELL = { x: 34100, y: OASIS - 697, w: 3000, h: 1125 };
 export const MENTA_X = 35590;
 
@@ -59,6 +77,9 @@ const ramp = (t: number) => {
   return m * (c - e / 2);
 };
 
+/** The line he flies: up on the wind first, then a long way down to the meadow. */
+const glide = (t: number) => (HOME - CLIFF) * smooth(t) - 420 * Math.sin(Math.PI * clamp(t, 0, 1)) ** 2;
+
 export const ground = (x: number) =>
   SHELF +
   (CASKS - SHELF) * smooth((x - GAP[0]) / (GAP[1] - GAP[0])) +
@@ -68,7 +89,11 @@ export const ground = (x: number) =>
   (PORT - SEWER) * smooth((x - RISE[0]) / (RISE[1] - RISE[0])) +
   (SHOP - PORT) * smooth((x - FALL[0]) / (FALL[1] - FALL[0])) +
   (OASIS - SHOP) * ramp((x - DESCENT[0]) / (DESCENT[1] - DESCENT[0])) +
-  (HILL - OASIS) * smooth((x - CLIMB[0]) / (CLIMB[1] - CLIMB[0]));
+  (HILL - OASIS) * smooth((x - CLIMB[0]) / (CLIMB[1] - CLIMB[0])) +
+  (CLIFF - HILL) * ramp((x - ASCENT[0]) / (ASCENT[1] - ASCENT[0])) +
+  glide((x - FLIGHT[0]) / (FLIGHT[1] - FLIGHT[0]));
+
+export const flying = (x: number) => x > FLIGHT[0] && x < FLIGHT[1] - 90;
 
 /** Which leap he is in, if any: its two ends. */
 export const leapAt = (x: number) => [LEAP_ON, LEAP_OFF].find(([a, b]) => x > a && x < b);
@@ -83,8 +108,11 @@ export const airborne = (x: number) => {
   return BACK * (leap === LEAP_ON ? t : 1 - t) + 4 * 150 * t * (1 - t);
 };
 
-/** The camera steps back while he crosses the salt. */
-export const zoomAt = (x: number) => 1 - 0.34 * smooth((x - 27650) / 950) * (1 - smooth((x - 31750) / 850));
+/** The camera steps back while he crosses the salt, and again while he flies. */
+export const zoomAt = (x: number) =>
+  1 -
+  0.34 * smooth((x - 27650) / 950) * (1 - smooth((x - 31750) / 850)) -
+  0.34 * smooth((x - 48050) / 1100) * (1 - smooth((x - 51900) / 1100));
 
 export const slope = (x: number) => Math.atan2(ground(x + 30) - ground(x - 30), 60);
 
@@ -97,7 +125,7 @@ export const groundPath = (from: number, to: number, step = 40) => {
 /* ---------- the journey: scroll distance -> camera and rat ---------- */
 
 export const RAT_START = 240;
-export const RAT_END = 38650;
+export const RAT_END = ROOT.x;
 const WALK_FROM = 4650;
 
 /** Places where he stops: [x, scroll at arrival, scroll at leaving]. */
@@ -107,6 +135,8 @@ export const STOPS = {
   thieves: [19380, 24900, 25560],
   glass: [23150, 28700, 30100],
   menta: [35250, 44000, 47200],
+  master: [41480, 54350, 57750],
+  guards: [46900, 63950, 65950],
 } as const;
 
 const WALK: [number, number][] = [
@@ -116,9 +146,9 @@ const WALK: [number, number][] = [
 for (const [x, arrive, leave] of Object.values(STOPS)) {
   WALK.push([arrive - 260, x - 190], [arrive, x], [leave, x], [leave + 260, x + 190]);
 }
-const WALK_TO = 51200;
+const WALK_TO = ROOT.at;
 WALK.push([WALK_TO - 260, RAT_END - 190], [WALK_TO, RAT_END]);
-export const LENGTH = WALK_TO + 500;
+export const LENGTH = WALK_TO + 3400;
 
 type Key = [s: number, x: number, y: number];
 
@@ -166,14 +196,20 @@ const LOOKS: { wide: Look[]; narrow: Look[] } = {
     [27900, 28700, 30000, 30700, 23420, 5290],
     [41300, 42900, 48900, 50100, null, 6420],
     [42900, 43900, 47200, 48000, 35500, 6420],
-    [50300, 51200, 1e9, 1e9, 38930, 6035],
+    [52700, 54100, 57750, 58700, 41750, null],
+    [62700, 63800, 65950, 66800, 47150, null],
+    [74900, 76100, 77700, 78600, 55960, HOME + 60],
+    [77700, 78700, 1e9, 1e9, 55990, HOME - 285],
   ],
   narrow: [
     [11500, 12150, 12900, 13500, 7900, 4900],
     [16200, 16900, 18200, 18800, 11990, 4560],
     [27900, 28700, 30000, 30700, 23330, 5330],
     [42900, 43900, 47200, 48000, 35440, 6350],
-    [50300, 51200, 1e9, 1e9, 38830, 6090],
+    [52700, 54100, 57750, 58700, 41685, null],
+    [62700, 63800, 65950, 66800, 47080, null],
+    [74900, 76100, 77700, 78600, 55880, HOME + 20],
+    [77700, 78700, 1e9, 1e9, 55880, HOME - 240],
   ],
 };
 
@@ -214,6 +250,7 @@ const HURRY = [
   [CHUTE[0] + 60, CHUTE[1] + 80],
   [STOPS.thieves[0] + 60, 20750],
   [LEAP_ON[0] - 260, LEAP_ON[1]],
+  [STOPS.guards[0] + 200, EDGE],
 ];
 export const hurries = (x: number) => HURRY.some(([a, b]) => x > a && x < b);
 
@@ -267,4 +304,19 @@ export const CAPTIONS: Caption[] = [
   { id: 'well', lines: ['“Go,” she said.', '“A well is not a house.”'], at: [35870, 6120], narrow: [35440, 6860], reach: 640, span: [46250, 46850] },
   { id: 'thirsty', lines: ['“And if I come back with nothing?”', '“Then come back thirsty.”'], at: [35870, 6120], narrow: [35440, 6860], reach: 760, span: [46950, 48300] },
   { id: 'lighter', lines: ['He left lighter,', 'and smelling of mint.'], at: [37900, 5880], narrow: [37800, 5760], reach: 520 },
+  { id: 'door', lines: ['The door was not locked.', 'Doors like that never are.'], at: [38500, 5600], narrow: [38640, 5340], reach: 480 },
+  { id: 'ask', lines: ['“What are you afraid of?”'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [54250, 54950] },
+  { id: 'tell', lines: ['“That there is no cheese.”'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [55050, 55650] },
+  { id: 'put', lines: ['“Good. Put that in.”'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [55750, 56250] },
+  { id: 'kept', lines: ['The fire kept the fear', 'and gave him back the rest.'], at: [41600, 5660], narrow: [41685, 6540], reach: 640, span: [56350, 57000] },
+  { id: 'up', lines: ['“Now go up,” said the Master.', '“Ask something bigger than me.”'], at: [41600, 5660], narrow: [41685, 6540], reach: 700, span: [57100, 58300] },
+  { id: 'thin', lines: ['The higher he went,', 'the less the path explained.'], at: [44880, 5720], narrow: [44700, 5900], reach: 480 },
+  { id: 'loud', lines: ['Up there, the sky', 'was thinking out loud.'], at: [45900, 4640], narrow: [45900, 4420], reach: 460, span: [0, 63300] },
+  { id: 'halt', lines: ['“No map, no coin, no name.', 'What are you?”'], at: [47120, 4600], narrow: [47080, 5600], reach: 640, span: [63700, 64550] },
+  { id: 'told', lines: ['He told the wind what he wanted.', 'The wind had wanted it too.'], at: [47120, 4560], narrow: [47080, 5600], reach: 700, span: [64750, 66350] },
+  { id: 'above', lines: ['From up here, the salt', 'was only a page,'], at: [49950, 4420], narrow: [49950, 4300], reach: 560 },
+  { id: 'line', lines: ['and the road was one line,', 'drawn by somebody small.'], at: [51380, 4740], narrow: [51330, 4500], reach: 560 },
+  { id: 'house', lines: ['Nobody had moved the house.', 'It only looked smaller.'], at: [54980, HOME - 560], narrow: [54950, HOME - 640], reach: 430, span: [0, 75700] },
+  { id: 'under', lines: ['It had been under him all along.', 'He had been too small to see it.'], at: [55400, HOME + 330], narrow: [55880, HOME + 640], reach: 700, span: [76500, 77650] },
+  { id: 'taste', lines: ['It tasted like the road.'], at: [55560, HOME - 560], narrow: [55880, HOME - 690], reach: 700, span: [78550, 1e9] },
 ];

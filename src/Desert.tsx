@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Boil, Panel, Place, Prop, hatch, seeded } from './Ink';
-import { DESCENT, HILL, MENTA_X, NIGHT, OASIS, RAT_END, SHOP, WELL } from './world';
+import { DESCENT, HILL, MENTA_X, NIGHT, OASIS, SHOP, WELL } from './world';
 import paths from './paths.json';
 
 const u = (n: number) => `calc(var(--u) * ${n})`;
@@ -9,8 +9,8 @@ const u = (n: number) => `calc(var(--u) * ${n})`;
 export const Paths: React.FC = () => (
   <>
     {Object.entries(paths).map(([name, [x, y, w, h]]) => (
-      // path-3 crosses the dark, so it lies on top of the ink; path-8 is inside the shaft
-      <Place key={name} x={x} y={y} w={w} h={h} z={name === 'path-3' || name === 'path-8' ? 5 : 2}>
+      // these cross the dark, so they lie on top of the ink
+      <Place key={name} x={x} y={y} w={w} h={h} z={['path-3', 'path-8', 'path-10'].includes(name) ? 5 : 2}>
         <img className="fit" data-src={`art/${name}.webp`} alt="" decoding="async" />
       </Place>
     ))}
@@ -18,14 +18,14 @@ export const Paths: React.FC = () => (
 );
 
 /** Something so far away that it hardly moves: x is where it sits when the camera faces it. */
-const Far: React.FC<{ x: number; y: number; w: number; h: number; depth: number; className?: string; children: React.ReactNode }> = ({ x, y, w, h, depth, className = '', children }) => (
-  <div className={`far ${className}`} data-far={`${x},${w},${depth}`} style={{ width: u(w), height: u(h), top: u(y) }}>
+export const Far: React.FC<{ base?: number; x: number; y: number; w: number; h: number; depth: number; className?: string; children: React.ReactNode }> = ({ x, y, w, h, depth, base = NIGHT.x, className = '', children }) => (
+  <div className={`far ${className}`} data-far={`${x},${w},${depth},${base}`} style={{ width: u(w), height: u(h), top: u(y) }}>
     {children}
   </div>
 );
 
 /** A comic inset that springs open. */
-const Inset: React.FC<{ img: string; className: string }> = ({ img, className }) => (
+export const Inset: React.FC<{ img: string; className: string }> = ({ img, className }) => (
   <div className={`snatch ${className}`}>
     <div className="panel-clip" style={{ clipPath: 'polygon(1% 4%, 98% 0, 100% 96%, 3% 99%)' }}>
       <img data-src={`art/${img}.webp`} alt="" style={{ width: '100%', height: '100%', left: 0, top: 0 }} />
@@ -195,10 +195,6 @@ export const Oasis: React.FC = () => {
         <img className="fit" data-src="art/door.webp" alt="" />
       </Place>
       <Prop img="cheese-5" x={39480} y={HILL - 78} w={105} h={93} z={12} turn={8} />
-      <Place x={RAT_END - 90} y={HILL + 140} w={760} h={130} z={16} narrow={[RAT_END + 150, HILL + 215]} className="end">
-        <p>Act VI, The Master Alchemist, is being drawn.</p>
-        <button className="again" type="button">Walk it again</button>
-      </Place>
     </>
   );
 };
