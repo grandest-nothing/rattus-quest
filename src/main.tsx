@@ -9,6 +9,7 @@ import './index.css';
 import './drop.css';
 import './calmDrop';
 import './footer';
+import './groundBlack';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
