@@ -2,7 +2,8 @@ import './footer.css';
 
 /*
   The last screen. The golden wheel from the dream is cut into ten slices named for the Tree of Life.
-  Pick one and it flies to the bottom right, where it can be dragged around.
+  Names sit around it; a meaning shows once a slice is chosen. Any number of slices can be chosen:
+  each flies to the bottom right, where it can be dragged around.
 */
 const SEPHIROT: [string, string][] = [
   ['Keter', 'Crown'],
@@ -19,19 +20,27 @@ const SEPHIROT: [string, string][] = [
 
 const LINKEDIN = 'https://www.linkedin.com/in/rodolfo-ramosgn/';
 const INSTAGRAM = 'https://www.instagram.com/grandest__nothing/';
-const PROMPT = 'Choose a slice.';
-const SCALE = 0.46; // size of a slice once it has flown away
+const HINT = 'Choose a slice. You can choose more than one.';
+const CHEESE = 43; // radius of the cheese itself, in % of the picture; the rays lie beyond it
+const NAME_AT = 60; // where the names sit, in % of the picture
+const SCALE = 0.42; // size of a slice once it has flown away
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const mid = (i: number) => ((-90 + i * 36 + 18) * Math.PI) / 180;
+const ang = (i: number, f: number) => ((-90 + (i + f) * 36) * Math.PI) / 180;
 
-const sector = (i: number) => {
-  const a0 = -90 + i * 36;
+const sector = (i: number, r: number) => {
   const pts = ['50% 50%'];
-  for (let a = 0; a <= 36; a += 3) {
-    const r = ((a0 + a) * Math.PI) / 180;
-    pts.push(`${(50 + 49.4 * Math.cos(r)).toFixed(2)}% ${(50 + 49.4 * Math.sin(r)).toFixed(2)}%`);
+  for (let k = 0; k <= 12; k++) {
+    const a = ang(i, k / 12);
+    pts.push(`${(50 + r * Math.cos(a)).toFixed(2)}% ${(50 + r * Math.sin(a)).toFixed(2)}%`);
   }
   return `polygon(${pts.join(',')})`;
+};
+
+const sectorPath = (i: number, r: number) => {
+  const a0 = ang(i, 0);
+  const a1 = ang(i, 1);
+  const p = (a: number) => `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
+  return `M50 50L${p(a0)}A${r} ${r} 0 0 1 ${p(a1)}Z`;
 };
 
 const disc = (id: string, glyph: string) => `<svg viewBox="0 0 64 64" aria-hidden="true">
@@ -80,25 +89,27 @@ const drift = (host: HTMLElement) => {
 type Piece = { i: number; el: HTMLElement; tx: number; ty: number; ox: number; oy: number };
 
 const build = (host: HTMLElement) => {
-  const cutHtml = SEPHIROT.map(([name, meaning], i) => {
-    const c = Math.cos(mid(i));
-    const s = Math.sin(mid(i));
-    return `<div class="fx-cut" style="--cx:${c.toFixed(3)};--cy:${s.toFixed(3)}">
-<button class="fx-slice" type="button" aria-label="${meaning} (${name})" style="clip-path:${sector(i)}"><img src="art/wheel.webp" alt="" draggable="false"></button>
-<span class="fx-label" style="left:${(50 + c * 33).toFixed(2)}%;top:${(50 + s * 33).toFixed(2)}%"><b>${name}</b><i>${meaning}</i></span>
-</div>`;
+  const hitHtml = SEPHIROT.map(([name], i) => `<button class="fx-hit" type="button" data-i="${i}" aria-pressed="false" aria-label="${name}" style="clip-path:${sector(i, CHEESE)}"></button>`).join('');
+  const holeHtml = SEPHIROT.map((_, i) => `<path class="fx-hole" d="${sectorPath(i, CHEESE)}"/>`).join('');
+  const nameHtml = SEPHIROT.map(([name, meaning], i) => {
+    const a = ang(i, 0.5);
+    return `<button class="fx-name" type="button" data-i="${i}" style="left:${(50 + NAME_AT * Math.cos(a)).toFixed(2)}%;top:${(50 + NAME_AT * Math.sin(a)).toFixed(2)}%"><b>${name}</b><i>${meaning}</i></button>`;
   }).join('');
-
-  let spokes = '';
+  let lines = '';
   for (let i = 0; i < 10; i++) {
-    const a = ((-90 + i * 36) * Math.PI) / 180;
-    spokes += `<line x1="50" y1="50" x2="${(50 + 49.4 * Math.cos(a)).toFixed(2)}" y2="${(50 + 49.4 * Math.sin(a)).toFixed(2)}"/>`;
+    const a = ang(i, 0);
+    lines += `<line x1="50" y1="50" x2="${(50 + CHEESE * Math.cos(a)).toFixed(2)}" y2="${(50 + CHEESE * Math.sin(a)).toFixed(2)}"/>`;
   }
 
   host.innerHTML = `<div class="fx">
 <div class="fx-drift" aria-hidden="true"></div>
-<header class="fx-head"><h2 class="fx-title">What is your cheese today?</h2><p class="fx-sub" aria-live="polite">${PROMPT}</p></header>
-<div class="fx-wheel">${cutHtml}<svg class="fx-rim" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#1e130b" stroke-width=".55" stroke-linecap="round"><circle cx="50" cy="50" r="49.4"/>${spokes}</g></svg></div>
+<header class="fx-head"><h2 class="fx-title">What is your cheese today?</h2><p class="fx-sub" aria-live="polite">${HINT}</p></header>
+<div class="fx-wheel">
+<div class="fx-aura" aria-hidden="true"><img src="art/wheel.webp" alt="" draggable="false"></div>
+<img class="fx-cheese" src="art/wheel.webp" alt="" draggable="false">
+<svg class="fx-marks" viewBox="0 0 100 100" aria-hidden="true">${holeHtml}<g class="fx-lines">${lines}</g></svg>
+${hitHtml}${nameHtml}
+</div>
 <nav class="fx-creator" aria-label="Meet the Creator"><span>Meet the Creator</span>
 <a href="${LINKEDIN}" target="_blank" rel="noopener noreferrer" aria-label="Rodolfo on LinkedIn">${disc('in', IN_GLYPH)}</a>
 <a href="${INSTAGRAM}" target="_blank" rel="noopener noreferrer" aria-label="Rodolfo on Instagram, @grandest__nothing">${disc('ig', IG_GLYPH)}</a></nav>
@@ -107,35 +118,51 @@ const build = (host: HTMLElement) => {
   const fx = host.querySelector<HTMLElement>('.fx')!;
   const wheel = host.querySelector<HTMLElement>('.fx-wheel')!;
   const sub = host.querySelector<HTMLElement>('.fx-sub')!;
-  const cuts = Array.from(host.querySelectorAll<HTMLElement>('.fx-cut'));
+  const hits = Array.from(host.querySelectorAll<HTMLElement>('.fx-hit'));
+  const holes = Array.from(host.querySelectorAll<SVGElement>('.fx-hole'));
+  const names = Array.from(host.querySelectorAll<HTMLElement>('.fx-name'));
   drift(host.querySelector<HTMLElement>('.fx-drift')!);
 
-  let piece: Piece | null = null;
+  const pieces = new Map<number, Piece>();
+  let front = 3;
 
-  const release = () => {
-    const p = piece;
-    if (!p) return;
-    piece = null;
-    p.el.style.transition = 'transform .7s cubic-bezier(.4,0,.2,1)';
-    p.el.style.transform = 'translate(0px,0px) scale(1)';
-    window.setTimeout(() => {
-      p.el.remove();
-      cuts[p.i].classList.remove('gone');
-    }, 720);
-    sub.textContent = PROMPT;
+  const summary = () => {
+    const picked = Array.from(pieces.keys()).sort((a, b) => a - b);
+    sub.textContent = picked.length ? `Your cheese today: ${picked.map((i) => SEPHIROT[i][1]).join(' \u00b7 ')}.` : HINT;
+  };
+  const mark = (i: number, on: boolean) => {
+    hits[i].classList.toggle('sel', on);
+    hits[i].setAttribute('aria-pressed', String(on));
+    holes[i].classList.toggle('on', on);
+    names[i].classList.toggle('on', on);
   };
 
-  const grab = (p: Piece, btn: HTMLElement) => {
-    btn.addEventListener('pointerdown', (e) => {
+  const release = (i: number) => {
+    const p = pieces.get(i);
+    if (!p) return;
+    pieces.delete(i);
+    p.el.style.transition = 'transform .7s cubic-bezier(.4,0,.2,1)';
+    p.el.style.transform = 'translate(0px,0px) scale(1)';
+    names[i].classList.remove('on');
+    window.setTimeout(() => {
+      p.el.remove();
+      mark(i, false);
+    }, 720);
+    summary();
+  };
+
+  const grab = (p: Piece, target: HTMLElement) => {
+    target.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
-      btn.setPointerCapture(e.pointerId);
+      target.setPointerCapture(e.pointerId);
       const fr = fx.getBoundingClientRect();
       const sx = e.clientX;
       const sy = e.clientY;
       const bx = p.tx;
       const by = p.ty;
       p.el.style.transition = 'none';
+      p.el.style.zIndex = String(++front);
       p.el.classList.add('held');
       const move = (ev: PointerEvent) => {
         p.tx = clamp(bx + ev.clientX - sx, 30 - p.ox, fr.width - 30 - p.ox);
@@ -143,60 +170,66 @@ const build = (host: HTMLElement) => {
         p.el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
       };
       const up = () => {
-        btn.removeEventListener('pointermove', move);
-        btn.removeEventListener('pointerup', up);
-        btn.removeEventListener('pointercancel', up);
+        target.removeEventListener('pointermove', move);
+        target.removeEventListener('pointerup', up);
+        target.removeEventListener('pointercancel', up);
         p.el.classList.remove('held');
       };
-      btn.addEventListener('pointermove', move);
-      btn.addEventListener('pointerup', up);
-      btn.addEventListener('pointercancel', up);
+      target.addEventListener('pointermove', move);
+      target.addEventListener('pointerup', up);
+      target.addEventListener('pointercancel', up);
     });
-    btn.addEventListener('dblclick', release);
-    btn.addEventListener('click', (e) => {
-      if (e.detail === 0) release(); // keyboard
-    });
+    target.addEventListener('dblclick', () => release(p.i));
   };
 
   const pick = (i: number) => {
-    if (piece) release();
+    if (pieces.has(i)) {
+      release(i);
+      return;
+    }
+    const n = pieces.size;
     const fr = fx.getBoundingClientRect();
     const wr = wheel.getBoundingClientRect();
     const size = wr.width;
-    const c = Math.cos(mid(i));
-    const s = Math.sin(mid(i));
-    const ox = wr.left - fr.left + (size * (50 + c * 36)) / 100;
-    const oy = wr.top - fr.top + (size * (50 + s * 36)) / 100;
-    const tgtX = Math.max(110, fr.width - 130);
-    const tgtY = Math.max(110, fr.height - 215);
+    const a = ang(i, 0.5);
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const ox = wr.left - fr.left + (size * (50 + c * 29)) / 100;
+    const oy = wr.top - fr.top + (size * (50 + s * 29)) / 100;
+    const tgtX = Math.max(110, fr.width - 120 - (n % 6) * 36);
+    const tgtY = Math.max(110, fr.height - 170 - (n % 2) * 26);
 
-    const el = cuts[i].cloneNode(true) as HTMLElement;
-    el.classList.remove('fx-cut', 'gone');
-    el.classList.add('fx-piece');
+    const el = document.createElement('div');
+    el.className = 'fx-piece';
     el.style.left = `${wr.left - fr.left}px`;
     el.style.top = `${wr.top - fr.top}px`;
     el.style.width = `${size}px`;
     el.style.height = `${size}px`;
-    el.style.transformOrigin = `${50 + c * 36}% ${50 + s * 36}%`;
+    el.style.zIndex = String(++front);
+    el.style.transformOrigin = `${50 + c * 29}% ${50 + s * 29}%`;
+    el.innerHTML = `<img src="art/wheel.webp" alt="" draggable="false" style="clip-path:${sector(i, CHEESE + 1)}"><span class="fx-tag" style="left:${(50 + c * 29).toFixed(2)}%;top:${(50 + s * 29).toFixed(2)}%;font-size:${(size * 0.07).toFixed(1)}px">${SEPHIROT[i][0]}</span>`;
     fx.appendChild(el);
 
     const p: Piece = { i, el, tx: tgtX - ox, ty: tgtY - oy, ox, oy };
-    piece = p;
-    cuts[i].classList.add('gone');
+    pieces.set(i, p);
+    mark(i, true);
     void el.offsetWidth;
     el.style.transition = 'transform .95s cubic-bezier(.5,-.15,.25,1.08)';
     el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
-    grab(p, el.querySelector<HTMLElement>('button')!);
-    sub.textContent = `Your cheese today: ${SEPHIROT[i][1]} (${SEPHIROT[i][0]}).`;
+    grab(p, el.querySelector<HTMLElement>('img')!);
+    summary();
   };
 
-  cuts.forEach((cut, i) => cut.querySelector('button')!.addEventListener('click', () => pick(i)));
+  hits.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+  names.forEach((b, i) => b.addEventListener('click', () => pick(i)));
   window.addEventListener('resize', () => {
-    if (!piece) return;
-    piece.el.remove();
-    cuts[piece.i].classList.remove('gone');
-    piece = null;
-    sub.textContent = PROMPT;
+    if (!pieces.size) return;
+    pieces.forEach((p, i) => {
+      p.el.remove();
+      mark(i, false);
+    });
+    pieces.clear();
+    summary();
   });
 };
 
