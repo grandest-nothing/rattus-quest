@@ -1,8 +1,8 @@
 import './footer.css';
 
 /*
-  The last screen. The golden wheel from the dream is cut into ten slices named for the Tree of Life.
-  Names sit around it; a meaning shows once a slice is chosen. Any number of slices can be chosen:
+  The last screen. A round cheese is cut into ten equal slices named for the Tree of Life.
+  The name sits inside each slice; a meaning shows once the slice is chosen. Any number of slices can be chosen:
   each flies to the bottom right, where it can be dragged around.
 */
 const SEPHIROT: [string, string][] = [
@@ -21,13 +21,23 @@ const SEPHIROT: [string, string][] = [
 const LINKEDIN = 'https://www.linkedin.com/in/rodolfo-ramosgn/';
 const INSTAGRAM = 'https://www.instagram.com/grandest__nothing/';
 const HINT = 'Choose a slice. You can choose more than one.';
-const CHEESE = 43; // radius of the cheese itself, in % of the picture; the rays lie beyond it
-const NAME_AT = 60; // where the names sit, in % of the picture
+const R = 40; // radius of the cheese, in a picture 100 wide
+const RIND = 36.6; // where the rind begins
+const LABEL_AT = 24; // distance of each name from the centre
+const CENTRE = 24; // the middle of a slice, used for flying and dragging
 const SCALE = 0.42; // size of a slice once it has flown away
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ang = (i: number, f: number) => ((-90 + (i + f) * 36) * Math.PI) / 180;
+const pt = (a: number, r: number) => `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
+const seeded = (seed: number) => {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) | 0;
+    return ((s >>> 8) & 0xffff) / 0xffff;
+  };
+};
 
-const sector = (i: number, r: number) => {
+const sectorClip = (i: number, r: number) => {
   const pts = ['50% 50%'];
   for (let k = 0; k <= 12; k++) {
     const a = ang(i, k / 12);
@@ -36,11 +46,51 @@ const sector = (i: number, r: number) => {
   return `polygon(${pts.join(',')})`;
 };
 
-const sectorPath = (i: number, r: number) => {
+const wedgePath = (i: number) => `M50 50L${pt(ang(i, 0), R)}A${R} ${R} 0 0 1 ${pt(ang(i, 1), R)}Z`;
+
+/** One slice of the cheese, drawn with ink: face, rind, holes, hatching, outline and its name. */
+const sliceSvg = (i: number) => {
   const a0 = ang(i, 0);
   const a1 = ang(i, 1);
-  const p = (a: number) => `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
-  return `M50 50L${p(a0)}A${r} ${r} 0 0 1 ${p(a1)}Z`;
+  const am = ang(i, 0.5);
+  const rind = `M${pt(a0, R)}A${R} ${R} 0 0 1 ${pt(a1, R)}L${pt(a1, RIND)}A${RIND} ${RIND} 0 0 0 ${pt(a0, RIND)}Z`;
+  const rnd = seeded(i * 97 + 13);
+
+  let marks = '';
+  for (let k = 0; k < 16; k++) {
+    const a = a0 + (a1 - a0) * (0.06 + rnd() * 0.88);
+    const r = 7 + rnd() * 28;
+    const len = 2 + rnd() * 2.4;
+    marks += `M${pt(a, r)}l${(-Math.sin(a) * len).toFixed(2)} ${(Math.cos(a) * len).toFixed(2)}`;
+  }
+
+  const hole = (f: number, r: number) => {
+    const a = a0 + (a1 - a0) * f;
+    const x = 50 + r * Math.cos(a);
+    const y = 50 + r * Math.sin(a);
+    const s = clamp(0.06 * r, 0.8, 1.7);
+    return `<g><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${s.toFixed(2)}" fill="#c98a35" stroke="#5c3a0e" stroke-width=".3"/><circle cx="${(x - s * 0.2).toFixed(2)}" cy="${(y - s * 0.2).toFixed(2)}" r="${(s * 0.62).toFixed(2)}" fill="#8f5c14" opacity=".55"/><circle cx="${(x + s * 0.35).toFixed(2)}" cy="${(y + s * 0.4).toFixed(2)}" r="${(s * 0.18).toFixed(2)}" fill="#fff1b8" opacity=".8"/></g>`;
+  };
+  const holes = hole(0.12 + rnd() * 0.03, 18 + rnd() * 14) + hole(0.85 + rnd() * 0.03, 18 + rnd() * 14) + hole(0.5, 8.5);
+
+  const deg = (am * 180) / Math.PI;
+  const rot = Math.cos(am) < 0 ? deg + 180 : deg;
+  const lx = 50 + LABEL_AT * Math.cos(am);
+  const ly = 50 + LABEL_AT * Math.sin(am);
+
+  return `<g class="fx-slice" data-i="${i}"><path d="${wedgePath(i)}" fill="url(#fx-face)"/><path d="${rind}" fill="url(#fx-rind)"/><path d="${marks}" fill="none" stroke="#7a4f12" stroke-width=".25" stroke-linecap="round" opacity=".3"/>${holes}<path d="${wedgePath(i)}" fill="none" stroke="#1e130b" stroke-width=".7" stroke-linejoin="round"/><text class="fx-label" transform="translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${rot.toFixed(1)})" text-anchor="middle" dy=".34em">${SEPHIROT[i][0]}</text></g>`;
+};
+
+const raysSvg = () => {
+  let d = '';
+  for (let k = 0; k < 72; k++) {
+    const a = (k * 5 * Math.PI) / 180;
+    const long = k % 2 === 0;
+    const r1 = k % 6 === 0 ? 50 : long ? 49.4 : 45.4;
+    const w = ((long ? 1.1 : 0.8) * Math.PI) / 180;
+    d += `<path d="M${pt(a - w, 41.8)}L${pt(a, r1)}L${pt(a + w, 41.8)}Z" fill="${long ? '#f4c430' : '#e9a92a'}" opacity="${long ? 0.95 : 0.65}"/>`;
+  }
+  return `<svg class="fx-rays" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="none" stroke="#f4c430" stroke-opacity=".28" stroke-width=".3"/>${d}</svg>`;
 };
 
 const disc = (id: string, glyph: string) => `<svg viewBox="0 0 64 64" aria-hidden="true">
@@ -54,12 +104,12 @@ ${glyph}
 const IN_GLYPH = `<g fill="#1e130b"><circle cx="22" cy="21.5" r="3.3"/><rect x="19" y="27.5" width="6" height="16.5" rx="1"/><path d="M30.5 27.5h5.6v2.8c1.2-2 3.4-3.3 6.4-3.3 5.2 0 6.8 3.2 6.8 8.4V44h-6v-8.3c0-2.4-.8-3.8-3.1-3.8s-3.6 1.6-3.6 4V44h-6.1z"/></g>`;
 const IG_GLYPH = `<g fill="none" stroke="#1e130b" stroke-width="3.2" stroke-linecap="round"><rect x="18" y="18" width="28" height="28" rx="8.5"/><circle cx="32" cy="32" r="6.6"/></g><circle cx="40.5" cy="23.5" r="2" fill="#1e130b"/>`;
 
-const drift = (host: HTMLElement) => {
-  let seed = 11;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) | 0;
-    return ((seed >>> 8) & 0xffff) / 0xffff;
-  };
+type Bit = { el: HTMLElement; x: number; y: number; d: number; sp: number; ph: number; r: number };
+
+/* Small cheese and rings drift across the screen the way they do in the hero: slowly, wrapping round, with a bob and a turn. */
+const drift = (fx: HTMLElement, host: HTMLElement) => {
+  const rnd = seeded(11);
+  const bits: Bit[] = [];
   for (let i = 0; i < 16; i++) {
     const size = 16 + rnd() * 20;
     const ring = i % 3 === 0;
@@ -70,45 +120,69 @@ const drift = (host: HTMLElement) => {
       (el as HTMLImageElement).alt = '';
       (el as HTMLImageElement).decoding = 'async';
     }
-    const s = el.style;
-    s.width = `${size.toFixed(0)}px`;
-    s.height = ring ? `${size.toFixed(0)}px` : 'auto';
-    s.left = `${(rnd() * 96).toFixed(1)}%`;
-    s.top = `${(rnd() * 94).toFixed(1)}%`;
-    s.opacity = (0.13 + rnd() * 0.12).toFixed(2);
-    s.setProperty('--dx', `${((rnd() - 0.5) * 90).toFixed(0)}px`);
-    s.setProperty('--dy', `${((rnd() - 0.5) * 70).toFixed(0)}px`);
-    s.setProperty('--r0', `${((rnd() - 0.5) * 50).toFixed(0)}deg`);
-    s.setProperty('--r1', `${((rnd() - 0.5) * 50).toFixed(0)}deg`);
-    s.animationDuration = `${(38 + rnd() * 40).toFixed(0)}s`;
-    s.animationDelay = `${(-rnd() * 60).toFixed(0)}s`;
+    el.style.width = `${size.toFixed(0)}px`;
+    el.style.height = ring ? `${size.toFixed(0)}px` : 'auto';
+    el.style.opacity = (0.13 + rnd() * 0.12).toFixed(2);
     host.appendChild(el);
+    bits.push({ el, x: rnd(), y: rnd(), d: 0.3 + rnd() * 0.4, sp: 6 + rnd() * 8, ph: rnd() * 12, r: (rnd() - 0.5) * 40 });
   }
+
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let px = 0.5;
+  let py = 0.45;
+  let seen = true;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch') return;
+      const r = fx.getBoundingClientRect();
+      px = clamp((e.clientX - r.left) / r.width, 0, 1);
+      py = clamp((e.clientY - r.top) / r.height, 0, 1);
+    },
+    { passive: true },
+  );
+  new IntersectionObserver((entries) => {
+    seen = entries[0].isIntersecting;
+  }).observe(fx);
+
+  const tick = (now: number) => {
+    requestAnimationFrame(tick);
+    if (!seen) return;
+    const W = fx.clientWidth;
+    const H = fx.clientHeight;
+    const t = calm ? 0 : now / 1000;
+    const span = W / 2 + 40;
+    for (const b of bits) {
+      const raw = (b.x - 0.5) * W + t * b.sp;
+      const wrap = ((((raw + span) % (2 * span)) + 2 * span) % (2 * span)) - span;
+      const X = wrap + (px - 0.5) * -50 * b.d + Math.sin(t * 0.21 + b.ph) * 16;
+      const Y = (b.y - 0.5) * H + Math.sin(t * 0.33 + b.ph) * 20 + (py - 0.45) * -34 * b.d;
+      b.el.style.transform = `translate3d(${(W / 2 + X).toFixed(1)}px,${(H / 2 + Y).toFixed(1)}px,0) translate(-50%,-50%) rotate(${(b.r + Math.sin(t * 0.17 + b.ph) * 7).toFixed(1)}deg)`;
+    }
+  };
+  requestAnimationFrame(tick);
 };
 
 type Piece = { i: number; el: HTMLElement; tx: number; ty: number; ox: number; oy: number };
 
 const build = (host: HTMLElement) => {
-  const hitHtml = SEPHIROT.map(([name], i) => `<button class="fx-hit" type="button" data-i="${i}" aria-pressed="false" aria-label="${name}" style="clip-path:${sector(i, CHEESE)}"></button>`).join('');
-  const holeHtml = SEPHIROT.map((_, i) => `<path class="fx-hole" d="${sectorPath(i, CHEESE)}"/>`).join('');
-  const nameHtml = SEPHIROT.map(([name, meaning], i) => {
-    const a = ang(i, 0.5);
-    return `<button class="fx-name" type="button" data-i="${i}" style="left:${(50 + NAME_AT * Math.cos(a)).toFixed(2)}%;top:${(50 + NAME_AT * Math.sin(a)).toFixed(2)}%"><b>${name}</b><i>${meaning}</i></button>`;
-  }).join('');
-  let lines = '';
-  for (let i = 0; i < 10; i++) {
-    const a = ang(i, 0);
-    lines += `<line x1="50" y1="50" x2="${(50 + CHEESE * Math.cos(a)).toFixed(2)}" y2="${(50 + CHEESE * Math.sin(a)).toFixed(2)}"/>`;
-  }
+  const slices = SEPHIROT.map((_, i) => sliceSvg(i)).join('');
+  const holes = SEPHIROT.map((_, i) => `<path class="fx-hole" d="${wedgePath(i)}"/>`).join('');
+  const hits = SEPHIROT.map(([name], i) => `<button class="fx-hit" type="button" aria-pressed="false" aria-label="${name}" style="clip-path:${sectorClip(i, R)}"></button>`).join('');
 
   host.innerHTML = `<div class="fx">
 <div class="fx-drift" aria-hidden="true"></div>
-<header class="fx-head"><h2 class="fx-title">What is your cheese today?</h2><p class="fx-sub" aria-live="polite">${HINT}</p></header>
+<header class="fx-head"><h2 class="fx-title">What is your cheese today?</h2><p class="fx-sub" aria-live="polite">${HINT}</p><div class="fx-picks"></div></header>
 <div class="fx-wheel">
-<div class="fx-aura" aria-hidden="true"><img src="art/wheel.webp" alt="" draggable="false"></div>
-<img class="fx-cheese" src="art/wheel.webp" alt="" draggable="false">
-<svg class="fx-marks" viewBox="0 0 100 100" aria-hidden="true">${holeHtml}<g class="fx-lines">${lines}</g></svg>
-${hitHtml}${nameHtml}
+<div class="fx-aura" aria-hidden="true">${raysSvg()}</div>
+<svg class="fx-cheese" viewBox="0 0 100 100" aria-hidden="true">
+<defs>
+<radialGradient id="fx-face" gradientUnits="userSpaceOnUse" cx="40" cy="36" r="64"><stop offset="0" stop-color="#fff0b0"/><stop offset=".4" stop-color="#f8d36a"/><stop offset=".78" stop-color="#e7ac3f"/><stop offset="1" stop-color="#c98a2a"/></radialGradient>
+<linearGradient id="fx-rind" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="80" y2="90"><stop offset="0" stop-color="#d79a35"/><stop offset="1" stop-color="#8d5a16"/></linearGradient>
+</defs>
+${slices}${holes}<circle cx="50" cy="50" r="1.3" fill="#1e130b"/>
+</svg>
+${hits}
 </div>
 <nav class="fx-creator" aria-label="Meet the Creator"><span>Meet the Creator</span>
 <a href="${LINKEDIN}" target="_blank" rel="noopener noreferrer" aria-label="Rodolfo on LinkedIn">${disc('in', IN_GLYPH)}</a>
@@ -118,23 +192,25 @@ ${hitHtml}${nameHtml}
   const fx = host.querySelector<HTMLElement>('.fx')!;
   const wheel = host.querySelector<HTMLElement>('.fx-wheel')!;
   const sub = host.querySelector<HTMLElement>('.fx-sub')!;
-  const hits = Array.from(host.querySelectorAll<HTMLElement>('.fx-hit'));
-  const holes = Array.from(host.querySelectorAll<SVGElement>('.fx-hole'));
-  const names = Array.from(host.querySelectorAll<HTMLElement>('.fx-name'));
-  drift(host.querySelector<HTMLElement>('.fx-drift')!);
+  const picks = host.querySelector<HTMLElement>('.fx-picks')!;
+  const buttons = Array.from(host.querySelectorAll<HTMLElement>('.fx-hit'));
+  const faces = Array.from(host.querySelectorAll<SVGElement>('.fx-cheese .fx-slice'));
+  const gaps = Array.from(host.querySelectorAll<SVGElement>('.fx-hole'));
+  drift(fx, host.querySelector<HTMLElement>('.fx-drift')!);
 
   const pieces = new Map<number, Piece>();
   let front = 3;
 
   const summary = () => {
     const picked = Array.from(pieces.keys()).sort((a, b) => a - b);
-    sub.textContent = picked.length ? `Your cheese today: ${picked.map((i) => SEPHIROT[i][1]).join(' \u00b7 ')}.` : HINT;
+    sub.textContent = picked.length ? 'Your cheese today:' : HINT;
+    picks.innerHTML = picked.map((i) => `<button class="fx-chip" type="button" data-i="${i}" aria-label="${SEPHIROT[i][0]}, ${SEPHIROT[i][1]}. Press to put it back."><b>${SEPHIROT[i][0]}</b><i>${SEPHIROT[i][1]}</i></button>`).join('');
   };
   const mark = (i: number, on: boolean) => {
-    hits[i].classList.toggle('sel', on);
-    hits[i].setAttribute('aria-pressed', String(on));
-    holes[i].classList.toggle('on', on);
-    names[i].classList.toggle('on', on);
+    buttons[i].classList.toggle('sel', on);
+    buttons[i].setAttribute('aria-pressed', String(on));
+    faces[i].classList.toggle('gone', on);
+    gaps[i].classList.toggle('on', on);
   };
 
   const release = (i: number) => {
@@ -143,7 +219,6 @@ ${hitHtml}${nameHtml}
     pieces.delete(i);
     p.el.style.transition = 'transform .7s cubic-bezier(.4,0,.2,1)';
     p.el.style.transform = 'translate(0px,0px) scale(1)';
-    names[i].classList.remove('on');
     window.setTimeout(() => {
       p.el.remove();
       mark(i, false);
@@ -151,8 +226,9 @@ ${hitHtml}${nameHtml}
     summary();
   };
 
-  const grab = (p: Piece, target: HTMLElement) => {
-    target.addEventListener('pointerdown', (e) => {
+  const grab = (p: Piece, target: Element) => {
+    target.addEventListener('pointerdown', (ev) => {
+      const e = ev as PointerEvent;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
       target.setPointerCapture(e.pointerId);
@@ -164,9 +240,10 @@ ${hitHtml}${nameHtml}
       p.el.style.transition = 'none';
       p.el.style.zIndex = String(++front);
       p.el.classList.add('held');
-      const move = (ev: PointerEvent) => {
-        p.tx = clamp(bx + ev.clientX - sx, 30 - p.ox, fr.width - 30 - p.ox);
-        p.ty = clamp(by + ev.clientY - sy, 30 - p.oy, fr.height - 30 - p.oy);
+      const move = (m: Event) => {
+        const mv = m as PointerEvent;
+        p.tx = clamp(bx + mv.clientX - sx, 30 - p.ox, fr.width - 30 - p.ox);
+        p.ty = clamp(by + mv.clientY - sy, 30 - p.oy, fr.height - 30 - p.oy);
         p.el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
       };
       const up = () => {
@@ -194,8 +271,8 @@ ${hitHtml}${nameHtml}
     const a = ang(i, 0.5);
     const c = Math.cos(a);
     const s = Math.sin(a);
-    const ox = wr.left - fr.left + (size * (50 + c * 29)) / 100;
-    const oy = wr.top - fr.top + (size * (50 + s * 29)) / 100;
+    const ox = wr.left - fr.left + (size * (50 + c * CENTRE)) / 100;
+    const oy = wr.top - fr.top + (size * (50 + s * CENTRE)) / 100;
     const tgtX = Math.max(110, fr.width - 120 - (n % 6) * 36);
     const tgtY = Math.max(110, fr.height - 170 - (n % 2) * 26);
 
@@ -206,8 +283,8 @@ ${hitHtml}${nameHtml}
     el.style.width = `${size}px`;
     el.style.height = `${size}px`;
     el.style.zIndex = String(++front);
-    el.style.transformOrigin = `${50 + c * 29}% ${50 + s * 29}%`;
-    el.innerHTML = `<img src="art/wheel.webp" alt="" draggable="false" style="clip-path:${sector(i, CHEESE + 1)}"><span class="fx-tag" style="left:${(50 + c * 29).toFixed(2)}%;top:${(50 + s * 29).toFixed(2)}%;font-size:${(size * 0.07).toFixed(1)}px">${SEPHIROT[i][0]}</span>`;
+    el.style.transformOrigin = `${50 + c * CENTRE}% ${50 + s * CENTRE}%`;
+    el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${sliceSvg(i)}</svg>`;
     fx.appendChild(el);
 
     const p: Piece = { i, el, tx: tgtX - ox, ty: tgtY - oy, ox, oy };
@@ -216,12 +293,15 @@ ${hitHtml}${nameHtml}
     void el.offsetWidth;
     el.style.transition = 'transform .95s cubic-bezier(.5,-.15,.25,1.08)';
     el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
-    grab(p, el.querySelector<HTMLElement>('img')!);
+    grab(p, el.querySelector('.fx-slice')!);
     summary();
   };
 
-  hits.forEach((b, i) => b.addEventListener('click', () => pick(i)));
-  names.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+  buttons.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+  picks.addEventListener('click', (e) => {
+    const chip = (e.target as Element).closest<HTMLElement>('.fx-chip');
+    if (chip) release(Number(chip.dataset.i));
+  });
   window.addEventListener('resize', () => {
     if (!pieces.size) return;
     pieces.forEach((p, i) => {
