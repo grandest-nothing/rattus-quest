@@ -4,6 +4,7 @@ import App from './App';
 import './captionReach';
 import './dialogue';
 import './fadeGuards';
+import './slowEnd';
 import './index.css';
 import './drop.css';
 import './calmDrop';
