@@ -12,7 +12,7 @@ const XFADE = 3; // seconds of overlap when the music loops round
 const EFFECTS = [
   'hover-tick', 'pick-slice', 'slice-fly', 'slice-land', 'slice-return', 'chip-pop', 'chip-remove',
   'card-open', 'card-close', 'grab', 'drop', 'wheel-shimmer', 'footer-chime', 'sound-on', 'sound-off',
-  'quill-scratch', 'icon-click', 'squeak', 'back-to-surface',
+  'quill-scratch', 'icon-click', 'squeak', 'back-to-surface', 'thunder',
 ];
 const LONG = ['music-lute-loop', 'scroll-rustle-loop'];
 
@@ -361,6 +361,7 @@ window.addEventListener(
 
 /* captions opening, and the hover card */
 let lastQuill = 0;
+let lastThunder = -1e9;
 new MutationObserver((list) => {
   for (const m of list) {
     const t = m.target as HTMLElement;
@@ -373,6 +374,11 @@ new MutationObserver((list) => {
       if (now - lastQuill > 350) {
         lastQuill = now;
         play('quill-scratch', 0.6, 0.2, 0.05);
+      }
+      // the sky thinking out loud: thunder
+      if (t.id === 'cap-loud' && now - lastThunder > 6000) {
+        lastThunder = now;
+        play('thunder', 0.8, 0.15, 0.02);
       }
     } else if (t.classList.contains('fx-card')) {
       play(is ? 'card-open' : 'card-close', 1, 0, 0.04);
