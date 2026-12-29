@@ -2,7 +2,7 @@
   <img src="public/art/rattus-quest-banner.png" alt="Rattus, in a golden frame, before a wheel of cheese cut into ten" width="100%">
 </p>
 
-<h1 align="center">Rattus Quest</h1>
+<h1 align="center"><a href="https://rattus-quest.vercel.app/">Rattus Quest</a></h1>
 
 <p align="center"><em>A scroll, waiting to be unrolled.</em></p>
 
