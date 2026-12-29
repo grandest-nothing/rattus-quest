@@ -3,11 +3,13 @@
   - Sir Rattus, in a round frame behind the cheese, so he appears as slices are taken away.
   - A quote on the left side of the screen, set in Jim Nightshade; the name under it stays in Almendra.
   - A card under each meaning pill when the pointer rests on it: a small Tree of Life with that sphere lit, and a line on what it stands for.
+  - A linked credit to The Alchemist at the bottom right.
   The picture is art/sir-rattus-bust.png.
 */
 const QUOTE =
   "These creatures you call mice are not as they appear. They are merely the protrusion into our dimension of vast hyper intelligent, pan-dimensional beings. This business with the cheese and squeaking is just a front. They've been experimenting on you.";
 const FONT = 'https://fonts.googleapis.com/css2?family=Jim+Nightshade&display=swap';
+const ALCHEMIST = 'https://en.wikipedia.org/wiki/The_Alchemist_(novel)';
 
 // name, Hebrew, English meaning, and what the sphere stands for on the Tree of Life
 const DETAILS: [string, string, string, string][] = [
@@ -76,6 +78,34 @@ const STYLES = `
 @media (max-width: 900px) {
   .fx-quote {
     display: none;
+  }
+}
+.fx-source {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: clamp(14px, 3vh, 28px);
+  z-index: 2;
+  margin: 0;
+  font-family: 'Almendra', serif;
+  font-size: 17px;
+  color: #f2ebd9;
+}
+.fx-source a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(244, 196, 48, 0.5);
+  transition: color 0.25s, border-color 0.25s;
+}
+.fx-source a:hover,
+.fx-source a:focus-visible {
+  color: #f4c430;
+  border-color: #f4c430;
+  outline: none;
+}
+@media (max-width: 600px) {
+  .fx-source {
+    font-size: 14px;
+    right: 12px;
   }
 }
 .fx-card {
@@ -192,6 +222,16 @@ const mount = () => {
   by.textContent = '\u2014 Slartibartfast';
   quote.append(text, by);
   fx.appendChild(quote);
+
+  const source = document.createElement('p');
+  source.className = 'fx-source';
+  const book = document.createElement('a');
+  book.href = ALCHEMIST;
+  book.target = '_blank';
+  book.rel = 'noopener noreferrer';
+  book.textContent = 'The Alchemist - Paulo Coelho';
+  source.appendChild(book);
+  fx.appendChild(source);
 
   const card = document.createElement('div');
   card.className = 'fx-card';
