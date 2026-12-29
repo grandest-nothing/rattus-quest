@@ -110,7 +110,7 @@ const STYLES = `
 }
 .fx-card {
   position: absolute;
-  z-index: 30;
+  z-index: 100000;
   display: flex;
   gap: 14px;
   align-items: center;
