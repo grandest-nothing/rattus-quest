@@ -1,4 +1,5 @@
 import './footer.css';
+import './footer-extra';
 
 /*
   The last screen. A round cheese is cut into ten equal slices named for the Tree of Life.
