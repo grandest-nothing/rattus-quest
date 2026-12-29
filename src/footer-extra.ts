@@ -6,7 +6,6 @@
 */
 const QUOTE =
   "These creatures you call mice are not as they appear. They are merely the protrusion into our dimension of vast hyper intelligent, pan-dimensional beings. This business with the cheese and squeaking is just a front. They've been experimenting on you.";
-const SOURCE = 'https://movie-sounds.org/slartibartfast';
 const FONT = 'https://fonts.googleapis.com/css2?family=Jim+Nightshade&display=swap';
 
 const STYLES = `
@@ -47,16 +46,6 @@ const STYLES = `
   font-size: clamp(13px, 1.1vw, 16px);
   color: #f4c430;
 }
-.fx-quote a {
-  font-family: 'Almendra', serif;
-  color: #f4c430;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.fx-quote a:hover,
-.fx-quote a:focus-visible {
-  color: #fff0b0;
-}
 @media (max-width: 900px) {
   .fx-quote {
     display: none;
@@ -93,14 +82,7 @@ const mount = () => {
   const text = document.createElement('p');
   text.textContent = `\u201C${QUOTE}\u201D`;
   const by = document.createElement('footer');
-  by.append('\u2014 ');
-  const link = document.createElement('a');
-  link.href = SOURCE;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.title = 'More quotes for Slartibartfast';
-  link.textContent = 'Slartibartfast';
-  by.appendChild(link);
+  by.textContent = '\u2014 Slartibartfast';
   quote.append(text, by);
   fx.appendChild(quote);
   return true;
