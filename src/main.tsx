@@ -10,6 +10,7 @@ import './drop.css';
 import './calmDrop';
 import './footer';
 import './groundBlack';
+import './audio';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
