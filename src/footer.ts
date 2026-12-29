@@ -3,7 +3,7 @@ import './footer.css';
 /*
   The last screen. A round cheese is cut into ten equal slices named for the Tree of Life.
   The name sits inside each slice; a meaning shows once the slice is chosen. Any number of slices can be chosen:
-  each flies to the bottom right, where it can be dragged around.
+  each flies beside the wheel and settles into a grid, turned so its name reads straight, where it can still be dragged.
 */
 const SEPHIROT: [string, string][] = [
   ['Keter', 'Crown'],
@@ -25,7 +25,6 @@ const R = 40; // radius of the cheese, in a picture 100 wide
 const RIND = 36.6; // where the rind begins
 const LABEL_AT = 24; // distance of each name from the centre
 const CENTRE = 24; // the middle of a slice, used for flying and dragging
-const SCALE = 0.42; // size of a slice once it has flown away
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const ang = (i: number, f: number) => ((-90 + (i + f) * 36) * Math.PI) / 180;
 const pt = (a: number, r: number) => `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
@@ -35,6 +34,13 @@ const seeded = (seed: number) => {
     s = (s * 1664525 + 1013904223) | 0;
     return ((s >>> 8) & 0xffff) / 0xffff;
   };
+};
+
+/** The angle a slice's name is turned to, so it never reads upside down. */
+const labelRot = (i: number) => {
+  const am = ang(i, 0.5);
+  const deg = (am * 180) / Math.PI;
+  return Math.cos(am) < 0 ? deg + 180 : deg;
 };
 
 const sectorClip = (i: number, r: number) => {
@@ -73,12 +79,10 @@ const sliceSvg = (i: number) => {
   };
   const holes = hole(0.12 + rnd() * 0.03, 18 + rnd() * 14) + hole(0.85 + rnd() * 0.03, 18 + rnd() * 14) + hole(0.5, 8.5);
 
-  const deg = (am * 180) / Math.PI;
-  const rot = Math.cos(am) < 0 ? deg + 180 : deg;
   const lx = 50 + LABEL_AT * Math.cos(am);
   const ly = 50 + LABEL_AT * Math.sin(am);
 
-  return `<g class="fx-slice" data-i="${i}"><path d="${wedgePath(i)}" fill="url(#fx-face)"/><path d="${rind}" fill="url(#fx-rind)"/><path d="${marks}" fill="none" stroke="#7a4f12" stroke-width=".25" stroke-linecap="round" opacity=".3"/>${holes}<path d="${wedgePath(i)}" fill="none" stroke="#1e130b" stroke-width=".7" stroke-linejoin="round"/><text class="fx-label" transform="translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${rot.toFixed(1)})" text-anchor="middle" dy=".34em">${SEPHIROT[i][0]}</text></g>`;
+  return `<g class="fx-slice" data-i="${i}"><path d="${wedgePath(i)}" fill="url(#fx-face)"/><path d="${rind}" fill="url(#fx-rind)"/><path d="${marks}" fill="none" stroke="#7a4f12" stroke-width=".25" stroke-linecap="round" opacity=".3"/>${holes}<path d="${wedgePath(i)}" fill="none" stroke="#1e130b" stroke-width=".7" stroke-linejoin="round"/><text class="fx-label" transform="translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${labelRot(i).toFixed(1)})" text-anchor="middle" dy=".34em">${SEPHIROT[i][0]}</text></g>`;
 };
 
 const raysSvg = () => {
@@ -163,7 +167,7 @@ const drift = (fx: HTMLElement, host: HTMLElement) => {
   requestAnimationFrame(tick);
 };
 
-type Piece = { i: number; el: HTMLElement; tx: number; ty: number; ox: number; oy: number };
+type Piece = { i: number; el: HTMLElement; tx: number; ty: number; ox: number; oy: number; slot: number; rot: number; sc: number };
 
 const build = (host: HTMLElement) => {
   const slices = SEPHIROT.map((_, i) => sliceSvg(i)).join('');
@@ -191,6 +195,7 @@ ${hits}
 
   const fx = host.querySelector<HTMLElement>('.fx')!;
   const wheel = host.querySelector<HTMLElement>('.fx-wheel')!;
+  const head = host.querySelector<HTMLElement>('.fx-head')!;
   const sub = host.querySelector<HTMLElement>('.fx-sub')!;
   const picks = host.querySelector<HTMLElement>('.fx-picks')!;
   const buttons = Array.from(host.querySelectorAll<HTMLElement>('.fx-hit'));
@@ -200,6 +205,8 @@ ${hits}
 
   const pieces = new Map<number, Piece>();
   let front = 3;
+
+  const place = (p: Piece) => `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) rotate(${p.rot.toFixed(1)}deg) scale(${p.sc.toFixed(3)})`;
 
   const summary = () => {
     const picked = Array.from(pieces.keys()).sort((a, b) => a - b);
@@ -218,7 +225,7 @@ ${hits}
     if (!p) return;
     pieces.delete(i);
     p.el.style.transition = 'transform .7s cubic-bezier(.4,0,.2,1)';
-    p.el.style.transform = 'translate(0px,0px) scale(1)';
+    p.el.style.transform = 'translate(0px,0px) rotate(0deg) scale(1)';
     window.setTimeout(() => {
       p.el.remove();
       mark(i, false);
@@ -244,7 +251,7 @@ ${hits}
         const mv = m as PointerEvent;
         p.tx = clamp(bx + mv.clientX - sx, 30 - p.ox, fr.width - 30 - p.ox);
         p.ty = clamp(by + mv.clientY - sy, 30 - p.oy, fr.height - 30 - p.oy);
-        p.el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
+        p.el.style.transform = place(p);
       };
       const up = () => {
         target.removeEventListener('pointermove', move);
@@ -264,7 +271,6 @@ ${hits}
       release(i);
       return;
     }
-    const n = pieces.size;
     const fr = fx.getBoundingClientRect();
     const wr = wheel.getBoundingClientRect();
     const size = wr.width;
@@ -273,8 +279,23 @@ ${hits}
     const s = Math.sin(a);
     const ox = wr.left - fr.left + (size * (50 + c * CENTRE)) / 100;
     const oy = wr.top - fr.top + (size * (50 + s * CENTRE)) / 100;
-    const tgtX = Math.max(110, fr.width - 120 - (n % 6) * 36);
-    const tgtY = Math.max(110, fr.height - 170 - (n % 2) * 26);
+
+    // the collection: a grid beside the wheel, or below it on narrow screens
+    const rightEdge = wr.right - fr.left;
+    const beside = fr.width - rightEdge >= 300;
+    const headBottom = head.getBoundingClientRect().bottom - fr.top + 12;
+    const rx0 = beside ? rightEdge + 24 : 14;
+    const rw = fr.width - 14 - rx0;
+    const ry0 = beside ? headBottom : wr.bottom - fr.top + 12;
+    const rh = Math.max(120, fr.height - 80 - ry0);
+    const cell = clamp(Math.min(rw / 3, rh / 4), 70, 200);
+    const cols = Math.max(1, Math.floor(rw / cell));
+    const taken = new Set(Array.from(pieces.values()).map((q) => q.slot));
+    let slot = 0;
+    while (taken.has(slot)) slot++;
+    const sx = rx0 + (rw - cols * cell) / 2 + cell * ((slot % cols) + 0.5);
+    const sy = ry0 + cell * (Math.floor(slot / cols) + 0.5);
+    const sc = Math.min(1, (cell * 0.9) / (0.4 * size));
 
     const el = document.createElement('div');
     el.className = 'fx-piece';
@@ -287,12 +308,12 @@ ${hits}
     el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${sliceSvg(i)}</svg>`;
     fx.appendChild(el);
 
-    const p: Piece = { i, el, tx: tgtX - ox, ty: tgtY - oy, ox, oy };
+    const p: Piece = { i, el, tx: sx - ox, ty: sy - oy, ox, oy, slot, rot: -labelRot(i), sc };
     pieces.set(i, p);
     mark(i, true);
     void el.offsetWidth;
     el.style.transition = 'transform .95s cubic-bezier(.5,-.15,.25,1.08)';
-    el.style.transform = `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) scale(${SCALE})`;
+    el.style.transform = place(p);
     grab(p, el.querySelector('.fx-slice')!);
     summary();
   };
