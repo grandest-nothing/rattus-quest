@@ -1,14 +1,15 @@
 /*
   Two additions to the last screen:
   - Sir Rattus, in a round frame behind the cheese, so he appears as slices are taken away.
-  - A quote on the left side of the screen.
+  - A quote on the left side of the screen, set in Jim Nightshade; the name under it stays in Almendra.
   The picture is art/sir-rattus-bust.png.
 */
 const QUOTE =
   "These creatures you call mice are not as they appear. They are merely the protrusion into our dimension of vast hyper intelligent, pan-dimensional beings. This business with the cheese and squeaking is just a front. They've been experimenting on you.";
 const SOURCE = 'https://movie-sounds.org/slartibartfast';
+const FONT = 'https://fonts.googleapis.com/css2?family=Jim+Nightshade&display=swap';
 
-const CSS = `
+const STYLES = `
 .fx-bust {
   position: absolute;
   left: 10%;
@@ -31,21 +32,23 @@ const CSS = `
   padding: 4px 0 4px 18px;
   border-left: 2px solid rgba(244, 196, 48, 0.7);
   text-align: left;
-  font-family: 'Almendra', serif;
   color: #f2ebd9;
 }
 .fx-quote p {
   margin: 0 0 12px;
-  font-size: clamp(14px, 1.3vw, 19px);
-  line-height: 1.5;
-  font-style: italic;
-  opacity: 0.88;
+  font-family: 'Jim Nightshade', cursive;
+  font-style: normal;
+  font-size: clamp(16px, 1.55vw, 23px);
+  line-height: 1.45;
+  opacity: 0.92;
 }
 .fx-quote footer {
+  font-family: 'Almendra', serif;
   font-size: clamp(13px, 1.1vw, 16px);
   color: #f4c430;
 }
 .fx-quote a {
+  font-family: 'Almendra', serif;
   color: #f4c430;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -69,8 +72,13 @@ const mount = () => {
   if (fx.dataset.extra) return true;
   fx.dataset.extra = '1';
 
+  const font = document.createElement('link');
+  font.rel = 'stylesheet';
+  font.href = FONT;
+  document.head.appendChild(font);
+
   const style = document.createElement('style');
-  style.textContent = CSS;
+  style.textContent = STYLES;
   document.head.appendChild(style);
 
   const bust = document.createElement('img');
