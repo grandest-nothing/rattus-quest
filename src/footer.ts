@@ -210,7 +210,7 @@ ${hits}
   const place = (p: Piece) => `translate(${p.tx.toFixed(1)}px,${p.ty.toFixed(1)}px) rotate(${p.rot.toFixed(1)}deg) scale(${p.sc.toFixed(3)})`;
 
   const summary = () => {
-    const picked = Array.from(pieces.keys()).sort((a, b) => a - b);
+    const picked = Array.from(pieces.keys());
     sub.textContent = picked.length ? 'Your cheese today:' : HINT;
     picks.innerHTML = picked.map((i) => `<button class="fx-chip" type="button" data-i="${i}" aria-label="${SEPHIROT[i][0]}, ${SEPHIROT[i][1]}. Press to put it back."><b>${SEPHIROT[i][0]}</b><i>${SEPHIROT[i][1]}</i></button>`).join('');
   };
