@@ -372,7 +372,7 @@ new MutationObserver((list) => {
       const now = performance.now();
       if (now - lastQuill > 350) {
         lastQuill = now;
-        play('quill-scratch', 1, 0.2, 0.05);
+        play('quill-scratch', 0.6, 0.2, 0.05);
       }
     } else if (t.classList.contains('fx-card')) {
       play(is ? 'card-open' : 'card-close', 1, 0, 0.04);
